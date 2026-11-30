@@ -1319,8 +1319,9 @@
               <div class="aEntrada"><label>Vencimiento</label><input id="a_venc" type="date"></div>
               <div class="aEntrada"><label>Costo por unidad (C$)</label><input id="a_costo" type="number" min="0" step="0.01">
                 <div class="ayuda" id="a_ayudaCosto"></div></div>
-              <div class="aSalida oculto"><label>Lote</label><select id="a_idlote"></select></div>
-              <div><label>Cantidad (unidades)</label><input id="a_cantidad" type="number" min="1" step="1"></div>
+              <div class="aSalida oculto"><label>Lote</label><select id="a_idlote" onchange="previaAjuste()"></select></div>
+              <div><label id="a_etqCantidad">Cantidad (unidades)</label><input id="a_cantidad" type="number" min="1" step="1" oninput="previaAjuste()">
+                <div class="ayuda" id="a_previa"></div></div>
               <div><label>Nota / motivo</label><input id="a_nota"></div>
             </div>
             <div class="fila"><button id="btnAjuste" onclick="guardarAjuste()">Guardar</button></div>
@@ -3108,7 +3109,27 @@
           const entrada = esEntradaAjuste();
           todos('.aEntrada').forEach(x => x.classList.toggle('oculto', !entrada));
           todos('.aSalida').forEach(x => x.classList.toggle('oculto', entrada));
+          el('a_etqCantidad').textContent = porConteoAjuste() ? 'Unidades que contaste (lo que hay ahora)' : 'Cantidad (unidades)';
+          el('a_cantidad').min = porConteoAjuste() ? '0' : '1';
           elegirProductoAjuste();
+        }
+        // Sobra, falta y corrección: se escribe lo contado; el sistema calcula cuánto entra o sale.
+        function porConteoAjuste() { return ['AJUSTE_ENTRADA', 'AJUSTE_SALIDA', 'CORRECCION_INICIAL'].indexOf(el('a_tipo').value) !== -1; }
+        /** Lo que hay en el sistema para comparar con lo contado: el lote elegido o todo lo que no ha vencido. */
+        function baseAjuste(p) {
+          const idl = esEntradaAjuste() ? '' : el('a_idlote').value;
+          if (idl) { const l = p.lotes.find(x => String(x.id_lote) === String(idl)); return { n: l ? Number(l.existencia) : 0, donde: 'en ese lote' }; }
+          return { n: p.lotes.filter(l => !l.vencimiento || l.vencimiento >= inv.hoy).reduce((s, l) => s + Number(l.existencia), 0), donde: 'sin vencer' };
+        }
+        function previaAjuste() {
+          const p = productoPorTexto(el('a_producto').value), v = el('a_cantidad').value;
+          if (!porConteoAjuste() || !p) return el('a_previa').textContent = '';
+          const b = baseAjuste(p);
+          if (v === '') return el('a_previa').textContent = 'En el sistema hay ' + b.n + ' ' + b.donde + '.';
+          const c = Number(v), entrada = esEntradaAjuste(), dif = entrada ? c - b.n : b.n - c;
+          el('a_previa').textContent = 'Sistema: ' + b.n + ' ' + b.donde + ' → contaste ' + c + '. ' +
+            (dif > 0 ? (entrada ? 'Entrarán ' : 'Saldrán ') + dif + ' unidades.' :
+              c === b.n ? 'Está cuadrado, no hay nada que ajustar.' : entrada ? 'Hay menos, no más: elige «Ajuste: falta».' : 'Hay más, no menos: elige «Ajuste: sobra».');
         }
         function elegirProductoAjuste() {
           const p = productoPorTexto(el('a_producto').value);
@@ -3119,16 +3140,27 @@
           el('a_idlote').innerHTML = (el('a_tipo').value === 'VENCIDO' ? '' : '<option value="">Automático (primero el que vence antes)</option>') +
             lotes.map(l => '<option value="' + esc(l.id_lote) + '">' + esc(l.lote) + ' · vence ' + fechaCorta(l.vencimiento) + ' · ' + l.existencia + ' u.</option>').join('') ||
             '<option value="">Sin lotes con existencia</option>';
+          // Sobra en un producto de un solo lote: casi siempre es ese lote.
+          if (p && el('a_tipo').value === 'AJUSTE_ENTRADA' && lotes.length === 1 && !el('a_lote').value && !el('a_venc').value) {
+            el('a_lote').value = lotes[0].lote;
+            el('a_venc').value = String(lotes[0].vencimiento || '').slice(0, 10);
+            if (el('a_costo').value === '' && lotes[0].costo_unitario !== '') el('a_costo').value = lotes[0].costo_unitario;
+          }
+          previaAjuste();
         }
         function guardarAjuste() {
           const p = productoPorTexto(el('a_producto').value);
           if (!p) return aviso('avisoAjuste', 'Elige un producto de la lista.', true);
+          const conteo = porConteoAjuste();
           const a = {
-            tipo: el('a_tipo').value, codigo: p.codigo, cantidad: el('a_cantidad').value, nota: el('a_nota').value.trim(),
+            tipo: el('a_tipo').value, codigo: p.codigo, nota: el('a_nota').value.trim(),
             lote: el('a_lote').value.trim(), vencimiento: el('a_venc').value, costo_unitario: el('a_costo').value, id_lote: el('a_idlote').value
           };
-          llamar('registrarAjuste', [a], () => {
-            const texto = 'Guardado: ' + p.nombre + ' (' + (esEntradaAjuste() ? '+' : '-') + a.cantidad + ').';
+          if (conteo) a.contado = el('a_cantidad').value; else a.cantidad = el('a_cantidad').value;
+          if (conteo && a.contado === '') return aviso('avisoAjuste', 'Escribe cuántas unidades contaste.', true);
+          llamar('registrarAjuste', [a], r => {
+            const n = r && r.cantidad !== undefined ? r.cantidad : a.cantidad;
+            const texto = 'Guardado: ' + p.nombre + ' (' + (esEntradaAjuste() ? '+' : '-') + n + ')' + (conteo ? ', quedan ' + a.contado + '.' : '.');
             limpiar(['a_producto', 'a_lote', 'a_venc', 'a_costo', 'a_cantidad', 'a_nota']);
             el('a_ayudaCosto').textContent = '';
             cargarInventario(() => { elegirProductoAjuste(); aviso('avisoAjuste', texto); });
