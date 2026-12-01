@@ -1470,7 +1470,10 @@
                 <div><label for="cs_pagado">Pagó (C$)</label><input id="cs_pagado" type="number" min="0" step="0.01" oninput="pintarCompraSaldo()"></div>
                 <div><label for="cs_recibido">Saldo recibido (C$)</label><input id="cs_recibido" type="number" min="0" step="0.01" oninput="pintarCompraSaldo()"></div>
                 <div><label for="cs_forma">Pagado con</label><select id="cs_forma">
-                  <option value="Efectivo">Efectivo de la caja</option><option value="Transferencia">Transferencia</option><option value="Dueño">Dinero del dueño</option></select></div>
+                  <option value="Efectivo">Efectivo del cajón de la ventanilla</option>
+                  <option value="Caja" class="conGuardada">Efectivo de la Caja guardada</option>
+                  <option value="Ambas" class="conGuardada">Efectivo: Caja y ventanilla (primero la Caja)</option>
+                  <option value="Transferencia">Transferencia</option><option value="Dueño">Dinero del dueño</option></select></div>
                 <div><label for="cs_ref">N.º de transacción (del mensaje)</label><input id="cs_ref" autocomplete="off"></div>
                 <div><label for="cs_tel">Saldo nuevo según el mensaje (C$)</label><input id="cs_tel" type="number" min="0" step="0.01" oninput="pintarCompraSaldo()"></div>
               </div>
@@ -3212,7 +3215,12 @@
         let dr = null;                                // respuesta de datosRecargas()
         const rc = { cia: 'Claro', paquete: null };   // paquete: índice en dr.paquetes, 'otro' o null
         function cargarRecargas(despues) {
-          llamar('datosRecargas', [], r => { dr = r; pintarRecargas(); if (despues) despues(); },
+          llamar('datosRecargas', [], r => {
+            dr = r;
+            document.querySelectorAll('#cs_forma .conGuardada').forEach(o => { o.hidden = o.disabled = !r.caja_guardada; });
+            if (!r.caja_guardada && ['Caja', 'Ambas'].indexOf(el('cs_forma').value) !== -1) el('cs_forma').value = 'Efectivo';
+            pintarRecargas(); if (despues) despues();
+          },
             { aviso: 'avisoVenta', espera: 'Cargando recargas…' });
         }
         const cargoDe = m => { let c = 0; (dr ? dr.cargos : []).forEach(r => { if (m >= r.desde) c = r.cargo; }); return c; };
@@ -3323,12 +3331,16 @@
           el('cs_cuadre').innerHTML = '<div class="cuadro">' + partes.join('') + '</div>';
         }
         function guardarCompraSaldo() {
-          const c = { compania: rc.cia, pagado: el('cs_pagado').value, recibido: el('cs_recibido').value, forma_pago: el('cs_forma').value,
+          const fv = el('cs_forma').value, deGuardada = fv === 'Caja' || fv === 'Ambas';
+          const c = { compania: rc.cia, pagado: el('cs_pagado').value, recibido: el('cs_recibido').value,
+            forma_pago: deGuardada ? 'Efectivo' : fv, origen: deGuardada ? fv : 'Ventanilla',
             referencia: el('cs_ref').value.trim(), saldo_telefono: el('cs_tel').value };
           if (!c.pagado || !c.recibido) return aviso('avisoVenta', 'Escriba cuánto pagó y cuánto saldo recibió.', true);
           llamar('comprarSaldo', [c], r => {
             limpiar(['cs_pagado', 'cs_recibido', 'cs_ref', 'cs_tel']);
-            tostada('Compra de saldo ' + r.compania + ' guardada. Comisión ' + cs(r.comision) + '. Saldo ahora: ' + cs(r.saldo_sistema) +
+            const de = r.de_caja && r.de_ventanilla ? ' Salió ' + cs(r.de_caja) + ' de la Caja guardada y ' + cs(r.de_ventanilla) + ' de la ventanilla.' :
+              r.de_caja ? ' Salió de la Caja guardada.' : '';
+            tostada('Compra de saldo ' + r.compania + ' guardada.' + de + ' Comisión ' + cs(r.comision) + '. Saldo ahora: ' + cs(r.saldo_sistema) +
               (r.cuadra === false ? ' · No cuadra con el mensaje (' + cs(r.saldo_telefono) + ').' : '.'), r.cuadra === false);
             cargarRecargas(); cargarVenta();
           }, { aviso: 'avisoVenta', espera: 'Guardando compra…', boton: 'btnCompraSaldo' });
@@ -3460,7 +3472,7 @@
         }
         // Caja guardada (solo Admin): lo recaudado al cerrar cada ventanilla, sus movimientos y su conteo por billetes.
         let cg = null;
-        const TIPO_MOV_CAJA = { CIERRE: 'Cierre', APERTURA: 'Apertura', GASTO: 'Gasto', COMPRA: 'Compra', CONTEO: 'Conteo' };
+        const TIPO_MOV_CAJA = { CIERRE: 'Cierre', APERTURA: 'Apertura', GASTO: 'Gasto', COMPRA: 'Compra', RECARGA: 'Compra de saldo', CONTEO: 'Conteo' };
         function cargarCajaGuardada() {
           if (!ES_ADMIN) return;
           llamar('estadoCajaGuardada', [], r => { cg = r; pintarCajaGuardada(); }, { aviso: 'avisoCajaGuardada', boton: 'btnCajaGuardada' });
