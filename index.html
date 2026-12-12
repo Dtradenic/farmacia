@@ -3375,7 +3375,13 @@
           if (!Object.keys(conteo).length) return aviso('avisoCaja', 'Escribe cuántos billetes y monedas contaste.', true);
           sumarConteo();
           const contado = Number(el('cj_contado').value), d = r2(contado - dv.caja.esperado);
-          preguntar({ titulo: '¿Cerrar la caja ahora?', si: 'Cerrar caja', peligro: true,
+          // Sobrante grande: casi siempre es dinero de la Caja guardada contado otra vez (pasó en la ventanilla 37, 11/12/2026).
+          const SOBRANTE_GRANDE = 200;
+          preguntar(d > SOBRANTE_GRANDE ? { titulo: '¡Sobran ' + cs(d) + '! ¿Seguro?', si: 'Sí, cerrar así', peligro: true,
+            texto: 'Debía haber ' + cs(dv.caja.esperado) + ' y contaste ' + cs(contado) + '. Es mucho de más. ' +
+              '¿No estarás contando dinero de la Caja guardada o de un cierre anterior? Cuenta solo el cajón de la ventanilla. ' +
+              'Si de verdad sobra, escribe en la nota de dónde salió antes de cerrar.'
+          } : { titulo: '¿Cerrar la caja ahora?', si: 'Cerrar caja', peligro: true,
             texto: 'Contaste ' + cs(contado) + '. ' + (d === 0 ? 'Cuadra exacto con lo esperado.' : d > 0 ? 'Sobran ' + cs(d) + '.' : 'Faltan ' + cs(-d) + '. Si puedes, vuelve a contar antes de cerrar.')
           }, () => llamar('cerrarCaja', [el('cj_contado').value, el('cj_nota').value, conteo], r => {
             const d = r.diferencia;
