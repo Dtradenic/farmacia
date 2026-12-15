@@ -52,6 +52,14 @@
     #cargando::after { content: ''; position: absolute; top: 0; bottom: 0; width: 40%; background: var(--verde); animation: corre 1s linear infinite; }
     @keyframes corre { from { left: -40%; } to { left: 100%; } }
     #sinRed { background: var(--rojo); color: #fff; text-align: center; font-size: 14px; font-weight: 600; padding: 8px 12px; }
+    #campoSube { background: #b45309; color: #fff; text-align: center; font-size: 14px; font-weight: 600; padding: 8px 12px; }
+    #campoSube button { margin-left: 8px; }
+    /* Modo sin internet («Ventas de campo»): la app arrancó con la copia guardada; solo se ve Vender */
+    .modoCampo #lateral, .modoCampo #btnMenu, .modoCampo #velo, .modoCampo #ruta, .modoCampo #menuCuenta, .modoCampo #bannerModo, .modoCampo #v_recetas { display: none !important; }
+    body.modoCampo:not(.sinSesion) { padding-left: 0 !important; }
+    .modoCampo header .marca, .modoCampo header h1 { display: block !important; }
+    #cp_lista .ayuda { margin: 2px 0 6px; }
+    td.nw { white-space: nowrap; }
 
     /* Menú lateral en cascada (solo con sesión). Se contrae a íconos en pantalla grande; en celular se abre encima con ☰. */
     body:not(.sinSesion) { padding-left: var(--lat); }
@@ -805,7 +813,7 @@
       #recibo { position: absolute; left: 0; top: 0; width: 72mm; padding: 0; }
       #recibo * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       .noImprimir { display: none !important; }
-      #lateral, #velo, #tostadas, #cargando, #sinRed { display: none !important; }
+      #lateral, #velo, #tostadas, #cargando, #sinRed, #campoSube { display: none !important; }
       body:not(.sinSesion) { padding-left: 0 !important; }
       body.modoReporte .aImprimir, body.modoReporte .aImprimir * { visibility: visible; }
       body.modoReporte .aImprimir { position: absolute; left: 0; top: 0; width: 100%; }
@@ -891,6 +899,7 @@
   <div id="cargando" class="oculto"></div>
   <div id="tope">
     <div id="sinRed" class="oculto">Sin internet. Nada se puede guardar hasta que vuelva la conexión.</div>
+    <div id="campoSube" class="oculto noImprimir"></div>
     <header>
       <svg class="marca" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="-30 158 668 668"><defs><linearGradient id="gCruz" gradientUnits="userSpaceOnUse" x1="90" y1="170" x2="520" y2="600"><stop offset="0" stop-color="#63C82A"/><stop offset="0.25" stop-color="#43AE0D"/><stop offset="0.5" stop-color="#1F9304"/><stop offset="0.75" stop-color="#0B8A02"/><stop offset="1" stop-color="#056E02"/></linearGradient><linearGradient id="gCruzS" gradientUnits="userSpaceOnUse" x1="0" y1="430" x2="0" y2="560"><stop offset="0" stop-color="#034800" stop-opacity="0"/><stop offset="1" stop-color="#034800" stop-opacity="0.6"/></linearGradient><linearGradient id="gH2" gradientUnits="userSpaceOnUse" x1="300" y1="650" x2="400" y2="740"><stop offset="0" stop-color="#52BE0A"/><stop offset="0.5" stop-color="#2E9A05"/><stop offset="1" stop-color="#157A03"/></linearGradient><linearGradient id="gH1" gradientUnits="userSpaceOnUse" x1="170" y1="560" x2="290" y2="690"><stop offset="0" stop-color="#6FD215"/><stop offset="0.45" stop-color="#3FAE08"/><stop offset="1" stop-color="#1C8504"/></linearGradient><linearGradient id="gH1b" gradientUnits="userSpaceOnUse" x1="250" y1="560" x2="290" y2="680"><stop offset="0" stop-color="#3FA808"/><stop offset="1" stop-color="#6BD012"/></linearGradient><linearGradient id="gPO" gradientUnits="userSpaceOnUse" x1="200" y1="690" x2="250" y2="800"><stop offset="0" stop-color="#1265D6"/><stop offset="1" stop-color="#0A3399"/></linearGradient><linearGradient id="gPB" gradientUnits="userSpaceOnUse" x1="190" y1="690" x2="165" y2="775"><stop offset="0" stop-color="#1C7BE8"/><stop offset="0.45" stop-color="#0A46B4"/><stop offset="1" stop-color="#062A80"/></linearGradient><linearGradient id="gPW" gradientUnits="userSpaceOnUse" x1="290" y1="715" x2="262" y2="800"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.6" stop-color="#F3F5F6"/><stop offset="1" stop-color="#D5DADF"/></linearGradient><clipPath id="cPL"><path d="M100 640L262 640L196 840L100 840Z"/></clipPath><clipPath id="cPR"><path d="M360 640L262 640L196 840L360 840Z"/></clipPath></defs><g id="cruz_verde"><path d="M202 206C202 182.8 220.8 164 244 164L393 164C416.2 164 435 182.8 435 206L435 302C435 308.6 440.4 314 447 314L506 314C529.2 314 548 332.8 548 356L548 486C548 509.2 529.2 528 506 528L447 528C440.4 528 435 533.4 435 540L435 654C435 659.5 430.5 664 425 664L212 664C206.5 664 202 659.5 202 654L202 540C202 533.4 196.6 528 190 528L102 528C78.8 528 60 509.2 60 486L60 356C60 332.8 78.8 314 102 314L190 314C196.6 314 202 308.6 202 302Z" fill="url(#gCruz)"/><path d="M202 206C202 182.8 220.8 164 244 164L393 164C416.2 164 435 182.8 435 206L435 302C435 308.6 440.4 314 447 314L506 314C529.2 314 548 332.8 548 356L548 486C548 509.2 529.2 528 506 528L447 528C440.4 528 435 533.4 435 540L435 654C435 659.5 430.5 664 425 664L212 664C206.5 664 202 659.5 202 654L202 540C202 533.4 196.6 528 190 528L102 528C78.8 528 60 509.2 60 486L60 356C60 332.8 78.8 314 102 314L190 314C196.6 314 202 308.6 202 302Z" fill="url(#gCruzS)"/></g><path id="cruz_blanca" d="M242 220C242 211.2 249.2 204 258 204L378 204C386.8 204 394 211.2 394 220L394 348C394 350.8 396.2 353 399 353L492 353C500.8 353 508 360.2 508 369L508 472C508 480.8 500.8 488 492 488L399 488C396.2 488 394 490.2 394 493L394 654C394 656.2 392.2 658 390 658L246 658C243.8 658 242 656.2 242 654L242 493C242 490.2 239.8 488 237 488L116 488C107.2 488 100 480.8 100 472L100 369C100 360.2 107.2 353 116 353L237 353C239.8 353 242 350.8 242 348Z" fill="#FAFBF9"/><path id="serpiente" d="M287 376.5L289.8 376.2L293.4 375.8L297.6 375.4L302.1 375L306.5 374.7L310.5 374.5L314.3 374.4L318.1 374.3L321.9 374.3L325.9 374.4L330.1 374.4L334.8 374.5L340.2 374.5L345.8 374.5L351.3 374.4L356.7 374.5L361.7 374.8L365.9 375.3L370.6 376.2L374.9 377.1L379 378.3L382.6 379.5L385.5 380.9L387.8 382.2L389.9 383.9L391.9 386L393.7 388.3L395.2 390.7L396.2 392.9L396.8 394.8L397.1 396.7L397.1 399L396.8 401.5L396.2 404.1L395.3 406.5L394.3 408.6L393 410.3L391.1 412.4L388.6 414.6L385.6 416.9L382.3 419.1L378.8 421.2L375.7 422.7L371.9 424.3L367.8 425.8L363.3 427.2L358.7 428.7L354 430.1L350.2 431.4L346.4 432.5L342.5 433.6L338.6 434.7L334.5 435.8L330.3 437.1L326.4 438.3L322.2 439.5L317.8 440.8L313.4 442.2L309 443.8L304.6 445.7L301 447.5L297.4 449.5L293.9 451.6L290.4 454.1L287.1 457L284.1 460.4L281.7 464L279.7 467.9L278.3 472L277.5 476.3L277.2 480.9L277.8 485.5L279.2 489.9L281.1 493.9L283.5 497.5L286.3 500.8L289.3 503.8L292.7 506.5L296.5 509.1L300.5 511.2L304.6 513L308.7 514.7L312.8 516.2L316.8 517.7L322 519.4L327.2 520.9L332.3 522.3L337.1 523.6L341.3 524.8L344.4 526L347.3 527.3L349.7 528.6L351.8 529.9L353.4 531.1L354.6 532.2L355.4 533.1L355.9 533.6L356.2 534.2L356.4 534.9L356.5 535.5L356.6 536.2L356.5 537L356.2 537.9L355.7 539L354.9 540.2L353.9 541.5L352.6 542.7L351 543.9L349.2 544.9L346.3 546.1L342.6 547.4L338.7 548.7L334.6 550.1L330.5 551.7L327.5 553L324.5 554.4L321.5 555.8L318.4 557.4L315.5 559.2L312.6 561.5L310.1 563.8L307.9 566.4L306 569.1L304.4 572L303.1 575L302.2 578.1L301.8 581.5L301.8 584.8L302.2 587.9L303 590.9L304 593.8L305.4 596.5L307 598.9L308.9 601.2L311 603.4L313.4 605.3L316 607.1L318.8 608.6L322.4 610L326 611L329.5 611.6L332.8 612.2L335.6 612.8L337.7 613.4L339.9 614.4L341.9 615.3L343.7 616.3L345.3 617.4L346.8 618.6L348.1 619.9L349.2 621.4L350.3 623.6L351.2 626.1L352.1 628.6L352.8 630.8L353.6 632.4L356.4 631.6L356.4 630.1L356.4 627.8L356.1 625L355.7 622L355.1 619L353.9 616.1L352.5 613.8L350.9 611.6L349 609.7L347 607.9L344.7 606.2L342.3 604.6L339 602.9L335.7 601.6L332.4 600.5L329.3 599.4L326.8 598.3L325.2 597.4L323.6 596.1L322.2 594.8L321 593.5L320 592.2L319.2 590.9L318.6 589.5L318.1 588.2L317.8 586.8L317.5 585.4L317.5 584L317.6 582.8L317.8 581.9L318.2 580.8L318.9 579.6L319.7 578.3L320.8 576.9L322.1 575.7L323.4 574.5L324.8 573.6L326.6 572.7L328.8 571.7L331.4 570.7L334.3 569.5L337.5 568.3L340.4 567.3L344 566.2L348.1 565.1L352.4 563.8L356.7 562.2L361 560.1L364.4 557.8L367.5 555.2L370.1 552.4L372.3 549.5L374.1 546.3L375.5 543L376.5 539.5L376.9 535.8L376.7 532L376 528.2L374.6 524.5L372.6 520.9L370.2 517.9L367.5 515.1L364.5 512.6L361.2 510.2L357.5 508.1L353.6 506L348.7 504L343.6 502.2L338.4 500.6L333.4 499.1L328.9 497.7L325.2 496.3L321.2 494.6L317.5 493.1L314.2 491.6L311.3 490.1L309 488.8L307.3 487.5L305.8 486.1L304.4 484.6L303.4 483.1L302.7 481.9L302.3 480.9L302.2 480.5L302.2 480.2L302.3 479.5L302.4 478.6L302.8 477.6L303.3 476.5L303.9 475.6L304.6 474.8L305.9 473.8L307.6 472.5L309.9 471.1L312.5 469.7L315.4 468.3L318.1 467.1L321.4 465.9L325.2 464.7L329.3 463.5L333.5 462.2L337.7 460.9L341.4 459.8L345.2 458.8L349.1 457.7L353.2 456.5L357.5 455.3L362 453.9L366.1 452.5L370.8 451.1L375.7 449.5L380.9 447.6L386.1 445.5L391.2 442.8L395.6 440.2L400 437.3L404.3 434L408.5 430.4L412.3 426.2L415.7 421.4L418.3 416.4L420.2 411.2L421.4 405.9L422.1 400.4L422 394.8L421.2 389.2L419.5 383.8L417.1 378.7L414.2 374L410.7 369.5L406.7 365.4L402.2 361.8L397.1 358.7L391.8 356.3L386.4 354.4L380.9 352.9L375.4 351.7L370.1 350.7L363.8 349.9L357.6 349.5L351.4 349.4L345.5 349.5L340 349.5L335.2 349.5L330.6 349.4L326.2 349.4L322 349.3L317.9 349.3L313.7 349.4L309.5 349.5L304.8 349.8L300 350.1L295.3 350.6L291 351L287.4 351.3L285 351.5Z" fill="#0A2463"/><path id="serpiente_cabeza" d="M219.5 387C226 380 232 377 237 374C245 364 251 361 257 358.5C266 355 276 353 286 352L292 351.5L292 377C287 383 284 386 280 388.5C275 392 269 394.5 263 395.7C256 397.3 249 397.5 243 397C240 396.9 238 396.8 236 396C240 394 244 392 247 390C241 391.5 233 393.5 226 394C222 393.5 219.5 391 219.5 387Z" fill="#0A2463"/><path id="serpiente_ojo" d="M256.5 374.2C256 372.3 258.5 370.6 262 370.4C265.5 370.2 268.3 371.6 268.4 373.4C268.5 375.2 266 376.6 262.6 376.8C259.4 377 257 376 256.5 374.2Z" fill="#FFFFFF"/><path id="baston_borde" d="M317.7 318L352.3 318L348.1 430L346.7 550L345.3 600L344.5 643L325.5 643L324.7 600L323.3 550L321.9 430Z" fill="#FAFBF9"/><path id="baston" d="M336 258.5C341 258.5 362 271 363.5 286C364.5 297 357 306 348.5 310L322.5 310C314.5 306 307.5 297 308.5 286C310 271 331 258.5 336 258.5ZM322.2 309L347.8 309L343.6 430L342.2 550L340.8 600L340 643L330 643L329.2 600L327.8 550L326.4 430Z" fill="#0A2463"/><path id="serpiente_frente_borde" d="M355.5 424.9L351.2 426.3L347.5 427.5L343.8 428.6L340 429.6L336 430.7L331.9 431.9L327.8 433.1L323.9 434.3L319.7 435.5L315.3 436.9L310.8 438.4L306.3 440.1L301.9 442L298.2 443.9L314 474L316.7 472.7L319.1 471.6L322.1 470.4L325.6 469.3L329.4 468.1L333.5 466.9L337.8 465.6L341.5 464.5L345.2 463.4L349 462.4L352.9 461.3L357.1 460.1L361.6 458.7L365.8 457.4ZM343.5 542.4L339.6 543.7L335.4 545.1L331 546.6L327.2 548.3L324.1 549.6L320.8 551.1L317.5 552.8L314.1 554.7L310.7 557.2L326.6 577.8L327.7 577.2L329.4 576.3L331.6 575.4L334.3 574.3L337.5 573.1L340.4 572L343.6 571L347.6 569.9L352.1 568.6Z" fill="#FAFBF9"/><path id="serpiente_frente" d="M362.4 427.5L357.7 429L353.2 430.4L349.3 431.6L345.4 432.8L341.5 433.9L337.5 435L333.3 436.2L329.1 437.4L325.1 438.6L320.8 439.9L316.3 441.3L311.8 442.8L307.4 444.5L303.3 446.4L299.6 448.2L296 450.3L308.9 471.7L311.4 470.3L314.2 468.8L317 467.6L320.2 466.3L323.9 465.1L327.9 463.9L332.1 462.6L336.4 461.3L340.4 460.1L344.2 459L348.1 458L352.2 456.8L356.4 455.6L360.9 454.2L365.2 452.8L369.8 451.4ZM347.8 545.5L344.5 546.8L340.6 548.1L336.5 549.4L332.4 550.9L328.9 552.4L325.8 553.8L322.8 555.2L319.7 556.7L316.7 558.4L313.7 560.5L311.1 562.9L322.6 575.2L324 574.2L325.5 573.2L327.5 572.3L329.9 571.2L332.6 570.2L335.7 569L338.7 567.9L342 566.8L345.9 565.7L350.2 564.5L354.6 563Z" fill="#0A2463"/><g id="hoja_derecha"><path d="M286 694C296 672 322 652 357 645.7C380 642 402 644 420 649.5C420 668 416 684 408.6 697C400 712 390 722 380 728.6C366 738 352 742 338 744C316 738 296 720 286 694Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="17" stroke-linejoin="round"/><path d="M286 694C296 672 322 652 357 645.7C380 642 402 644 420 649.5C420 668 416 684 408.6 697C400 712 390 722 380 728.6C366 738 352 742 338 744C316 738 296 720 286 694Z" fill="url(#gH2)"/><path d="M336 716C352 710 370 698 384 684C374 702 358 714 336 716Z" fill="#5CC80F" opacity="0.55"/><path d="M300 712C330 700 362 682 392 663C366 686 338 706 306 720Z" fill="#FFFFFF"/></g><g id="hoja_izquierda"><path d="M155.7 548.6C195 546 240 556 266 580C288 600 300 626 300 649C300 665 292 680 280 692C245 694 205 682 186 660C166 636 158 590 155.7 548.6Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="17" stroke-linejoin="round"/><path d="M155.7 548.6C195 546 240 556 266 580C288 600 300 626 300 649C300 665 292 680 280 692C245 694 205 682 186 660C166 636 158 590 155.7 548.6Z" fill="url(#gH1)"/><path d="M196 610C212 618 232 634 246 656C228 646 208 632 196 610Z" fill="#7ADB1C" opacity="0.6"/><path d="M163 555C192 566 222 596 242 626C256 648 266 668 272 690L263 691C258 670 249 651 236 631C217 602 192 574 163 555Z" fill="#FFFFFF"/><path d="M262 606C270 624 273 646 271 664C268 648 265 628 262 606Z" fill="#D9F5B8"/></g><g id="capsula"><path d="M190.5 668L299.6 701.3C331.2 711 349.1 744.5 339.4 776.2C329.7 807.9 296.2 825.7 264.5 816L155.4 782.7C123.8 773 105.9 739.5 115.6 707.8C125.3 676.1 158.8 658.3 190.5 668Z" fill="#FFFFFF"/><path d="M187.9 676.6L296.9 709.9C323.9 718.1 339 746.6 330.8 773.6C322.5 800.5 294 815.7 267.1 807.4L158.1 774.1C131.1 765.9 116 737.4 124.2 710.4C132.5 683.5 161 668.3 187.9 676.6Z" fill="url(#gPO)"/><path d="M184.4 688L293.4 721.4C314 727.7 325.6 749.5 319.3 770.1C313 790.7 291.2 802.3 270.6 796L161.6 762.6C141 756.3 129.4 734.5 135.7 713.9C142 693.3 163.8 681.7 184.4 688Z" fill="url(#gPB)" clip-path="url(#cPL)"/><path d="M184.4 688L293.4 721.4C314 727.7 325.6 749.5 319.3 770.1C313 790.7 291.2 802.3 270.6 796L161.6 762.6C141 756.3 129.4 734.5 135.7 713.9C142 693.3 163.8 681.7 184.4 688Z" fill="url(#gPW)" clip-path="url(#cPR)"/><path d="M170.4 690.1L221 705.6C225 706.8 227.2 711 226 714.9C224.8 718.9 220.6 721.1 216.6 719.9L166 704.4C162 703.2 159.8 699 161 695.1C162.2 691.1 166.4 688.9 170.4 690.1Z" fill="#BFE4FF" opacity="0.9"/></g></svg>
       <h1>Farmacia Dr. Alduvin</h1>
@@ -1148,6 +1157,7 @@
             <div class="noServicio"><label>Stock mínimo (unidades)</label><input id="f_stock_minimo" type="number" min="0" step="1"></div>
             <div><label>Exento de IVA</label><select id="f_iva_exento"><option>SI</option><option>NO</option></select></div>
             <div class="noServicio"><label>Controlado (psicotrópico)</label><select id="f_controlado"><option>NO</option><option>SI</option></select></div>
+            <div class="noServicio"><label>Mostrar en la página de precios (venta libre)</label><select id="f_venta_libre"><option>NO</option><option>SI</option></select></div>
             <div><label>Activo</label><select id="f_activo"><option>SI</option><option>NO</option></select></div>
           </div>
           <div class="fila">
@@ -1407,6 +1417,12 @@
                 </div>
               </div>
             </div>
+            <!-- Ventas de campo: lo que se vendió sin internet y todavía no ha subido (solo en la app de GitHub) -->
+            <div id="cp_cola" class="cuadro oculto">
+              <h3>Ventas de campo por subir</h3>
+              <div id="cp_lista"></div>
+              <div class="ayuda">Se guardaron en este teléfono y suben solas cuando hay internet.</div>
+            </div>
           </div>
 
           <div data-panel="venta:historial" class="oculto">
@@ -1503,6 +1519,14 @@
               </div>
               <div class="aviso" id="avisoIngresosExtra"></div>
               <div id="ie_lista"><div class="ayuda">Consultando…</div></div>
+            </div>
+            <!-- Ventas de campo (hechas sin internet): el efectivo queda «por entregar» hasta que un Admin lo recibe -->
+            <div class="cuadro soloAdmin soloTodo oculto" id="cp_admin">
+              <div class="barra" style="margin-bottom:0"><h3 style="flex:1;margin:0">Ventas de campo</h3>
+                <button class="mini sec conIcono" id="btnCampoAdmin" onclick="cargarCampoAdmin()"><svg class="ico" data-ico="recargar"></svg>Actualizar</button></div>
+              <div class="ayuda">Ventas hechas sin internet desde un teléfono. Su efectivo no está en ninguna ventanilla: queda por entregar hasta que lo recibas aquí, y entonces pasa a la Caja guardada.</div>
+              <div id="cp_resumen"></div>
+              <div class="aviso" id="avisoCampoAdmin"></div>
             </div>
             <div class="cuadro soloAdmin soloTodo" id="cj_todasCaja">
               <div class="barra" style="margin-bottom:0"><h3 style="flex:1;margin:0">Cajas abiertas de todos</h3>
@@ -2007,7 +2031,9 @@
         });
 
         // Sin internet no se puede guardar nada: se avisa arriba mientras dure.
-        const revisarRed = () => mostrar('sinRed', navigator.onLine === false);
+        var campoListo = false;   // var (no let): revisarRed() corre antes de llegar al bloque de ventas de campo
+        var campoForzado = false;   // el usuario eligió «estoy fuera de la farmacia»: se vende en modo campo aunque el teléfono diga que hay señal
+        const revisarRed = () => { mostrar('sinRed', navigator.onLine === false || campoForzado); if (campoListo) pintarCampo(); };
         window.addEventListener('online', revisarRed);
         window.addEventListener('offline', revisarRed);
         revisarRed();
@@ -2097,11 +2123,276 @@
           // GitHub Pages: va por doPost; text/plain evita la consulta previa que Apps Script no contesta.
           fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({ f: funcion, a: args || [], t: TOKEN, directo: !!o.directo }) })
+            .catch(e => { const x = e instanceof Error ? e : new Error(String(e)); x.sinRed = true; throw x; })   // sin respuesta: es la red, no el servidor
             .then(resp => { if (!resp.ok) throw new Error('El servidor no respondió (' + resp.status + '). Intenta otra vez.'); return resp.json(); })
             .then(res => { if (res && res.ok) bien(res.r); else mal(new Error(res && res.e || 'Respuesta vacía del servidor.')); })
-            .catch(e => mal(navigator.onLine === false ? e : new Error(String(e && e.message || e).indexOf('Failed to fetch') !== -1 ?
-              'No se pudo conectar con el servidor. Revisa el internet y vuelve a intentar.' : String(e && e.message || e))));
+            .catch(e => {
+              const x = navigator.onLine === false ? e : new Error(String(e && e.message || e).indexOf('Failed to fetch') !== -1 ?
+                'No se pudo conectar con el servidor. Revisa el internet y vuelve a intentar.' : String(e && e.message || e));
+              try { x.sinRed = !!(e && e.sinRed); } catch (z) { /* error sin propiedades */ }
+              mal(x);
+            });
         }
+
+        // ===== Ventas de campo: vender sin internet (solo en la app de GitHub; dentro de Google no hace nada) =====
+        // Con internet, al abrir Vender se guarda en el teléfono una copia de productos, precios y clientes. Sin internet se vende con esa
+        // copia: la venta queda en una cola del teléfono con un número de recibo de campo (C-0001…, de un bloque que da el servidor) y
+        // se sube sola al volver la señal. El servidor no duplica una venta que llega dos veces (clave_envio y número de campo).
+        const CAMPO_ID = 'farmaciaCampo', CAMPO_COPIA = 'farmaciaCopiaCampo', CAMPO_COLA = 'farmaciaColaCampo';
+        let claveReintento = null;     // {firma, clave}: la clave_envio de la venta que se está cobrando
+        let CAMPO_MODO = false;        // la app arrancó sin internet con la copia guardada
+        let campoAvisoEspacio = false, campoSubiendo = false, campoUltimoError = '', campoPreparadoEn = 0;
+        const lsLeer = (k, defecto) => { try { const t = localStorage.getItem(k); return t ? JSON.parse(t) : defecto; } catch (e) { return defecto; } };
+        const lsGuardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+        const campoOk = () => !DENTRO_DE_GOOGLE;
+        const campoIds = () => lsLeer(CAMPO_ID, {});                 // {correo: {id, llave, desde, hasta, siguiente}}: una identidad por usuario del teléfono
+        const campoMiId = () => USUARIO ? campoIds()[USUARIO.correo] || null : null;
+        const campoCopia = () => { const c = lsLeer(CAMPO_COPIA, null); return c && c.dv && c.usuario && c.usuario.correo ? c : null; };
+        const campoCola = () => lsLeer(CAMPO_COLA, []);
+        const campoClave = () => {
+          const a = new Uint8Array(16);
+          if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(a); else for (let i = 0; i < 16; i++) a[i] = Math.floor(Math.random() * 256);
+          return Array.from(a, b => ('0' + b.toString(16)).slice(-2)).join('');
+        };
+        const campoNumero = n => 'C-' + ('0000' + n).slice(-Math.max(4, String(n).length));
+        /** ¿Se está vendiendo sin internet? Solo cuando el teléfono dice que no hay señal (un fallo con señal NO pasa a campo). */
+        const campoSinRed = () => campoOk() && (navigator.onLine === false || campoForzado);
+        const horaCopia = iso => {
+          const d = new Date(iso), hoy = fechaISO(new Date()) === fechaISO(d);
+          const h = d.toLocaleTimeString('es-NI', { hour: 'numeric', minute: '2-digit' });
+          return hoy ? 'precios de hoy ' + h : 'precios del ' + fechaCorta(fechaISO(d)).slice(0, 5) + ' ' + h;
+        };
+
+        /** Guarda la copia para vender sin internet (la respuesta de datosVenta, sin caja). Si no cabe, avisa una sola vez. */
+        function guardarCopiaCampo(r) {
+          if (!campoOk() || !USUARIO) return;
+          const copia = Object.assign({}, r, { caja: null });
+          delete copia.deCopia; delete copia.copiaDe;
+          if (!lsGuardar(CAMPO_COPIA, { guardada: new Date().toISOString(), usuario: USUARIO, dv: copia }) && !campoAvisoEspacio) {
+            campoAvisoEspacio = true;
+            tostada('No hay espacio en este teléfono para guardar los precios y poder vender sin internet.', true);
+          }
+        }
+        /** Con internet: registra el teléfono o pide otro bloque de números si quedan pocos. Sin molestar si falla. */
+        function prepararCampoPantalla() {
+          if (!campoOk() || !USUARIO || navigator.onLine === false || Date.now() - campoPreparadoEn < 60000) return;
+          campoPreparadoEn = Date.now();
+          const mio = campoMiId(), correo = USUARIO.correo;
+          llamar('prepararCampo', [mio ? mio.id : '', mio ? mio.siguiente : 0], r => {
+            const ids = campoIds(), igual = mio && String(mio.id) === String(r.id);
+            const llave = r.llave || (mio && mio.llave) || '';
+            if (!llave) return;   // sin llave no se podría subir nada
+            ids[correo] = { id: r.id, llave: llave, desde: r.desde, hasta: r.hasta, siguiente: Math.max(igual ? mio.siguiente : 0, r.desde + r.usados) };
+            lsGuardar(CAMPO_ID, ids);
+            pintarCampo();
+          }, { falla: () => {} });
+        }
+        /** Franjas de arriba (sin internet / ventas por subir) y la lista de ventas de campo por subir. */
+        function pintarCampo() {
+          if (!campoOk()) return;
+          const cola = campoCola(), copia = campoCopia(), sinSenal = navigator.onLine === false || campoForzado;
+          const problemas = cola.filter(x => x.error).length, porSubir = cola.length - problemas;
+          if (sinSenal && copia && campoMiIdPara(copia.usuario.correo)) {
+            const precios = horaCopia(copia.guardada);
+            el('sinRed').textContent = 'Sin internet. Puede vender: la venta se guarda en este teléfono y se sube sola al volver la señal. ' +
+              precios.charAt(0).toUpperCase() + precios.slice(1) +
+              (cola.length ? ' · ' + cola.length + (cola.length === 1 ? ' venta por subir' : ' ventas por subir') : '');
+          } else {
+            el('sinRed').textContent = 'Sin internet. Nada se puede guardar hasta que vuelva la conexión.';
+          }
+          const textoSube = !sinSenal && cola.length ? (porSubir ? porSubir + (porSubir === 1 ? ' venta de campo se está subiendo…' : ' ventas de campo se están subiendo…') : '') +
+            (problemas ? (porSubir ? ' ' : '') + problemas + (problemas === 1 ? ' venta de campo no se pudo subir: revísala en Vender.' : ' ventas de campo no se pudieron subir: revísalas en Vender.') : '') : '';
+          const volvio = CAMPO_MODO && !sinSenal;
+          el('campoSube').innerHTML = esc(volvio ? 'Volvió el internet.' + (textoSube ? ' ' + textoSube : '') : campoForzado ? 'Vendiendo fuera de la farmacia: las ventas se guardan en el teléfono.' : textoSube) +
+            (volvio || campoForzado ? '<button class="mini sec" onclick="location.reload()">' + (campoForzado ? 'Ya hay conexión: abrir la app completa' : 'Abrir la app completa') + '</button>' : '');
+          mostrar('campoSube', !!textoSube || volvio || campoForzado);
+          // Lista de pendientes (en Vender)
+          mostrar('cp_cola', cola.length > 0);
+          el('cp_lista').innerHTML = !cola.length ? '' : '<div class="tabla"><table><thead><tr><th>Recibo</th><th>Hora</th><th>Pago</th><th class="num">Total</th><th></th></tr></thead><tbody>' +
+            cola.map(x => tr([td('<b>' + esc(x.numero) + '</b>', 'nw'), td(esc(new Date(x.fecha).toLocaleTimeString('es-NI', { hour: 'numeric', minute: '2-digit' })), 'nw'), td(esc(x.v.forma_pago)),
+              num(dinero(x.total)),
+              td((x.error ? chip('no subió', 'rojo') + '<div class="ayuda">' + esc(x.error) + '</div>' +
+                '<button class="mini sec" onclick="campoReintentar(\'' + esc(x.numero) + '\')">Reintentar</button> <button class="mini peligro" onclick="campoDescartar(\'' + esc(x.numero) + '\')">Descartar</button> '
+                : chip('por subir', 'ambar') + ' ') + '<button class="mini sec" onclick="campoVerRecibo(\'' + esc(x.numero) + '\')">Recibo</button>', 'num')])).join('') + '</tbody></table></div>';
+        }
+        const campoMiIdPara = correo => campoIds()[correo] || null;
+        function campoVerRecibo(numero) { const x = campoCola().filter(y => y.numero === numero)[0]; if (x) mostrarRecibo(x.recibo); }
+        function campoReintentar(numero) {
+          const cola = campoCola(), x = cola.filter(y => y.numero === numero)[0];
+          if (!x) return;
+          delete x.error;
+          lsGuardar(CAMPO_COLA, cola);
+          pintarCampo();
+          subirCampo();
+        }
+        function campoDescartar(numero) {
+          preguntar({ titulo: '¿Descartar la venta ' + numero + '?', si: 'Sí, descartar', peligro: true,
+            texto: 'Se borra de este teléfono y no se subirá. Esa venta no quedará registrada en el sistema (ni el dinero ni los productos). No se puede deshacer.' }, () => {
+            lsGuardar(CAMPO_COLA, campoCola().filter(y => y.numero !== numero));
+            pintarCampo();
+          });
+        }
+        /** Sube la cola (una tanda por vez). Quita las que subieron; las que el servidor rechaza quedan marcadas con su error. */
+        function subirCampo() {
+          if (!campoOk() || campoSubiendo || navigator.onLine === false) return;
+          const ids = campoIds(), pend = campoCola().filter(x => !x.error && ids[x.u]);
+          if (!pend.length) return;
+          const correo = pend[0].u, mia = ids[correo], tanda = pend.filter(x => x.u === correo).slice(0, 25);
+          campoSubiendo = true;
+          llamar('subirVentasCampo', [mia.id, mia.llave, tanda.map(x => ({ numero: x.numero, fecha: x.fecha, v: x.v }))], r => {
+            campoSubiendo = false; campoUltimoError = '';
+            const cola = campoCola();
+            let subidas = 0;
+            (r || []).forEach(res => {
+              const i = cola.findIndex(x => x.numero === res.numero && x.u === correo);
+              if (i === -1) return;
+              if (res.ok) { cola.splice(i, 1); subidas++; }
+              else if (!res.transitorio && !/Lock|Exceeded|timeout|Servicio|Service|Too many/i.test(res.error || '')) cola[i].error = res.error || 'El servidor no la aceptó.';   // falla pasajera de Google: sigue en la cola y se reintenta sola
+            });
+            lsGuardar(CAMPO_COLA, cola);
+            pintarCampo();
+            if (subidas) tostada(subidas === 1 ? 'Se subió 1 venta de campo.' : 'Se subieron ' + subidas + ' ventas de campo.');
+            if (actual.venta === 'caja' && ES_ADMIN) cargarCampoAdmin();
+            subirCampo();   // si quedaban más
+          }, { directo: true, falla: e => {
+            campoSubiendo = false;
+            const m = String(e && e.message || e);
+            if (!(e && e.sinRed) && m !== campoUltimoError) { campoUltimoError = m; tostada('No se pudieron subir las ventas de campo: ' + m, true); }
+          } });
+        }
+        window.addEventListener('online', () => { subirCampo(); prepararCampoPantalla(); });
+        setInterval(subirCampo, 60000);
+
+        /** Antes de vender sin internet: ¿se puede? Devuelve el motivo si no. */
+        function campoMotivoNo() {
+          if (recetaEnCarrito) return 'Las recetas del expediente se cobran con internet. Quita la receta de la venta o espera a que vuelva la señal.';
+          if (!campoMiId() || !campoCopia()) return 'Este teléfono todavía no está listo para vender sin internet. Conéctalo una vez, abre Vender y vuelve a intentar.';
+          return '';
+        }
+        /** Vende sin internet: arma el recibo en el teléfono, guarda la venta en la cola y avanza el número de campo. */
+        function ventaDeCampo(v) {
+          claveReintento = null;   // la venta pasa a la cola con su clave; la siguiente venta igual llevará otra
+          const ids = campoIds(), id = ids[USUARIO.correo];
+          if (!id || id.siguiente > id.hasta) return aviso('avisoVenta', 'Se acabaron los números de campo. Conéctate un momento para pedir más.', true);
+          const numero = campoNumero(id.siguiente), fecha = new Date();
+          const total = totalCarrito(), tc = Number(dv.tipo_cambio) || 0;
+          const cor = Number(v.pagado) || 0, usd = Number(v.pagado_usd) || 0;
+          let forma = v.forma_pago, pagado = 0, vuelto = 0;
+          if (forma === 'Efectivo') {
+            pagado = v.pagado === '' && !(usd > 0) ? total : r2(cor + usd * tc);
+            vuelto = r2(pagado - total);
+            if (usd > 0 && !(cor > 0)) forma = 'Dólares';
+          } else if (forma === 'Transferencia') pagado = total;
+          const cli = dv.clientes.filter(x => String(x.id) === String(v.id_cliente))[0];
+          const lineasR = carrito.map(l => {
+            const p = prodVenta(l.codigo), d = Number(l.descuento) || 0;
+            return { nombre: p.nombre, unidades: l.cantidad * (l.modo === 'CAJA' ? p.unidades_por_caja || 1 : 1), descuento: d, total: totalLinea(l), indicacion: l.indicacion || '' };
+          });
+          const recibo = { id: 0, campo: numero, pendiente: true, fecha: fechaCorta(fechaISO(fecha)) + ' ' + ('0' + fecha.getHours()).slice(-2) + ':' + ('0' + fecha.getMinutes()).slice(-2),
+            negocio: dv.negocio, vendedor: USUARIO.nombre, cliente: cli ? cli.nombre : v.nombre_cliente || '', telefono: cli ? cli.telefono || '' : String(v.telefono_cliente || '').replace(/\D/g, ''),
+            lineas: lineasR, subtotal: r2(carrito.reduce((s, l) => s + l.cantidad * precioLinea(l), 0)), descuento: r2(lineasR.reduce((s, l) => s + l.descuento, 0)), iva: 0, total: total,
+            forma_pago: forma, pagado: pagado, vuelto: vuelto, estado: v.forma_pago === 'Crédito' ? 'CREDITO' : 'PAGADA', nota: v.nota || '' };
+          v.tipo_cambio = tc;
+          v.lineas = v.lineas.map((x, i) => Object.assign({}, x, { precio: precioLinea(carrito[i]) }));
+          const cola = campoCola();
+          cola.push({ numero: numero, n: id.siguiente, u: USUARIO.correo, fecha: fecha.toISOString(), total: total, v: v, recibo: recibo });
+          if (!lsGuardar(CAMPO_COLA, cola)) return aviso('avisoVenta', 'No hay espacio en este teléfono para guardar la venta. No se cobró: no entregues el producto.', true);
+          id.siguiente++;
+          lsGuardar(CAMPO_ID, ids);
+          campoDescontarCopia(carrito);
+          vaciarCarrito();
+          mostrarRecibo(recibo);
+          pintarCampo();
+          const quedan = id.hasta - id.siguiente + 1;
+          aviso('avisoVenta', 'Venta ' + numero + ' guardada en este teléfono. Se sube sola cuando vuelva el internet.' + (quedan <= 5 ? ' Quedan ' + quedan + ' números de campo: conéctate pronto.' : ''), quedan <= 5);
+        }
+        /** Baja la existencia que muestra la copia (para no ofrecer lo que ya se vendió sin internet). */
+        function campoDescontarCopia(lineas) {
+          lineas.forEach(l => {
+            const p = prodVenta(l.codigo);
+            if (!p || (p.servicio && !p.laboratorio)) return;
+            p.disponible = Math.max(0, (p.disponible || 0) - l.cantidad * (l.modo === 'CAJA' ? p.unidades_por_caja || 1 : 1));
+          });
+          const c = campoCopia();
+          if (c) {
+            c.dv = Object.assign({}, dv, { caja: null });
+            delete c.dv.deCopia; delete c.dv.copiaDe;
+            lsGuardar(CAMPO_COPIA, c);
+          }
+        }
+        /** Sin internet: usa la copia guardada en vez de pedirle datosVenta al servidor. */
+        function usarCopiaCampo(despues) {
+          const c = campoCopia();
+          if (!campoOk() || !c || !USUARIO || c.usuario.correo !== USUARIO.correo) return;
+          aviso('avisoVenta', 'Sin internet: se vende con los ' + horaCopia(c.guardada) + ' (la venta se guarda en este teléfono).');
+          aplicarDatosVenta(Object.assign({}, c.dv, { caja: null, deCopia: true, copiaDe: c.guardada }), despues);
+        }
+        /** Con señal «colgada» (el teléfono dice estar en línea pero no pasan datos): junto al error, un botón para vender fuera de la farmacia con la copia. */
+        function ofrecerCopiaCampo(despues) {
+          const c = campoCopia();
+          if (!campoOk() || !c || !USUARIO || c.usuario.correo !== USUARIO.correo || !campoMiIdPara(c.usuario.correo)) return;
+          const b = document.createElement('button');
+          b.className = 'mini sec'; b.id = 'btnCopiaCampo'; b.style.marginLeft = '8px';
+          b.textContent = 'Usar precios guardados (fuera de la farmacia)';
+          b.onclick = () => { campoForzado = true; revisarRed(); usarCopiaCampo(despues); };
+          el('avisoVenta').appendChild(b);
+        }
+        /** La app abrió sin internet: entra con el usuario de la copia y deja solo Vender. */
+        function campoPuedeArrancar() { const c = campoCopia(); return campoOk() && !!leerGuardado() && !!c && !!campoMiIdPara(c.usuario.correo); }
+        function empezarCampo() {
+          const c = campoCopia();
+          if (!c) return mostrarEntrada();
+          CAMPO_MODO = true;
+          TOKEN = leerGuardado(); USUARIO = c.usuario;
+          ES_ADMIN = ES_ADMIN_REAL = USUARIO.rol === 'Admin';
+          const b = document.body.classList;
+          b.remove('sinSesion'); b.add('modoCampo'); b.toggle('admin', ES_ADMIN); b.toggle('vendedor', !ES_ADMIN);
+          el('quienNombre').textContent = USUARIO.nombre;
+          el('quienRol').textContent = USUARIO.rol === 'Admin' ? 'Administrador' : USUARIO.rol;
+          el('quienIniciales').textContent = String(USUARIO.nombre || '?').trim().split(/\s+/).slice(0, 2).map(p => p.charAt(0).toUpperCase()).join('');
+          ponerVista('todo');
+          aplicarModo('todo');
+          abrirVenta('vender');
+          pintarCampo();
+        }
+        /** Admin: cuánto efectivo de ventas de campo está por entregar, las últimas ventas (con lo que hay que revisar) y la entrega. */
+        let campoAdmin = null;
+        function cargarCampoAdmin() {
+          if (!campoOk() || !ES_ADMIN || CAMPO_MODO || navigator.onLine === false) return;
+          llamar('estadoCampo', [], r => { campoAdmin = r; pintarCampoAdmin(); }, { aviso: 'avisoCampoAdmin', boton: 'btnCampoAdmin' });
+        }
+        function pintarCampoAdmin() {
+          const r = campoAdmin;
+          mostrar('cp_admin', !!r && (r.ventas.length > 0 || r.dispositivos.length > 0));
+          if (!r) return;
+          const aRevisar = r.ventas.filter(v => v.revisar && v.estado !== 'ANULADA').length;
+          const pe = Math.max(0, r.por_entregar);
+          const demas = r.por_entregar < 0 ? '<div class="aviso error" style="margin-top:8px">Se anuló una venta ya entregada: ' + cs(-r.por_entregar) + ' de más en la Caja guardada.</div>' : '';
+          el('cp_resumen').innerHTML = '<div class="kpis"><div class="kpi fuerte"><small>Por entregar</small><b>' + cs(pe) + '</b></div>' +
+            '<div class="kpi' + (aRevisar ? ' alerta' : '') + '"><small>Ventas por revisar</small><b>' + aRevisar + '</b></div></div>' +
+            demas + (pe > 0 ? (r.caja_guardada ? '<div class="formulario"><div><label for="cp_monto">Efectivo que recibes (C$)</label><input id="cp_monto" type="number" min="0" step="0.01" inputmode="decimal" value="' + pe + '"></div>' +
+              '<div><label for="cp_nota">Nota (opcional)</label><input id="cp_nota" maxlength="200" placeholder="Ej.: me lo entregó Héctor"></div></div>' +
+              '<div class="fila"><button id="btnCampoEntrega" onclick="entregarCampoPantalla()">Registrar entrega</button></div>' :
+              '<div class="ayuda">Para registrar la entrega hay que activar la Caja guardada (Config «caja_guardada_desde»).</div>') : '') +
+            (r.ventas.length ? '<h4>Últimas ventas de campo</h4><div class="tabla"><table><thead><tr><th>Recibo</th><th>#</th><th>Fecha</th><th>Vendedor</th><th>Pago</th><th class="num">Total</th><th>Revisar</th></tr></thead><tbody>' +
+              r.ventas.map(v => tr([td('<b>' + esc(v.numero) + '</b>', 'nw'), td(v.id), td(esc(v.fecha), 'nw'), td(esc(v.vendedor)), td(esc(v.forma_pago)), num(dinero(v.total)),
+                td(v.estado === 'ANULADA' ? chip('anulada', 'rojo') : v.revisar ? chip('revisar', 'ambar') + '<div class="ayuda">' + esc(v.revisar) + '</div>' : '')], v.estado === 'ANULADA' ? ' class="inactivo"' : '')).join('') + '</tbody></table></div>' : '') +
+            (r.entregas.length ? '<h4>Entregas</h4><div class="tabla"><table><thead><tr><th>Fecha</th><th>Recibió</th><th>Nota</th><th class="num">Monto</th></tr></thead><tbody>' +
+              r.entregas.map(x => tr([td(esc(x.fecha)), td(esc(x.usuario)), td(esc(x.nota)), num(dinero(x.monto))])).join('') + '</tbody></table></div>' : '');
+        }
+        function entregarCampoPantalla() {
+          const monto = Number(el('cp_monto').value) || 0;
+          if (!(monto > 0)) return aviso('avisoCampoAdmin', 'Escribe cuánto efectivo recibes.', true);
+          preguntar({ titulo: '¿Recibes ' + cs(monto) + ' de ventas de campo?', texto: 'Ese efectivo pasa a la Caja guardada. Cuéntalo antes de confirmar.', si: 'Sí, registrar entrega' }, () =>
+            llamar('entregarCampo', [monto, el('cp_nota').value.trim()], r => {
+              campoAdmin = r;
+              pintarCampoAdmin();
+              aviso('avisoCampoAdmin', 'Entrega registrada. Quedan por entregar ' + cs(Math.max(0, r.por_entregar)) + '.');
+              cargarCajaGuardada();
+            }, { aviso: 'avisoCampoAdmin', espera: 'Guardando…', boton: 'btnCampoEntrega' }));
+        }
+        campoListo = true;
+        pintarCampo();
 
         // ===== Entrada con nombre y clave =====
         const GUARDA = 'farmaciaSesion';   // donde se guarda el código de sesión en este navegador
@@ -2270,6 +2561,7 @@
           if (cambiarClave) pedirCambioClave(true);
           else if (vendedorDirecto) entrarVendedor();
           else ver(MODO === 'elegir' ? 'modo' : 'inicio');
+          subirCampo();   // ventas de campo que quedaron sin subir en este teléfono
         }
         /** El Vendedor entra directo a Vender (el servidor sigue recibiendo su modo «vender»). */
         function entrarVendedor() {
@@ -2362,7 +2654,7 @@
         let modoActividad = Date.now();
         ['click', 'keydown', 'touchstart', 'input'].forEach(ev => document.addEventListener(ev, () => { modoActividad = Date.now(); }, true));
         setInterval(() => {
-          if (MODO === 'todo' && USUARIO && USUARIO.pregunta_modo && ES_ADMIN_REAL && Date.now() - modoActividad > MODO_MINUTOS * 60000) pedirModo();
+          if (!CAMPO_MODO && MODO === 'todo' && USUARIO && USUARIO.pregunta_modo && ES_ADMIN_REAL && Date.now() - modoActividad > MODO_MINUTOS * 60000) pedirModo();
         }, 15000);
         function pedirCambioClave(obligatorio) {
           el('menuCuenta').open = false;
@@ -2511,13 +2803,32 @@
           const guardado = leerGuardado();
           if (!guardado) return mostrarEntrada();
           TOKEN = guardado;
-          llamar('quienSoy', [], r => empezar(guardado, r.usuario, r.cambiar_clave), { falla: () => mostrarEntrada() });
+          // Sin internet y con la copia de precios guardada: se abre en modo campo (solo Vender). Un error de sesión no entra aquí.
+          if (navigator.onLine === false && campoPuedeArrancar()) return setTimeout(empezarCampo, 0);   // setTimeout: antes de terminar de cargar aún no existen dv ni carrito
+          // Señal «colgada»: si quienSoy no responde en 8 segundos (o falla por la red, no por la sesión) y hay copia, se ofrece vender con los precios guardados.
+          let resuelto = false;
+          const ofrecer = () => {
+            if (resuelto || !campoPuedeArrancar()) return false;
+            preguntar({ titulo: 'No hay conexión con el servidor',
+              texto: 'La app no logra conectarse. Si estás en la farmacia, reintenta. Si estás fuera atendiendo a un paciente, usa los precios guardados: las ventas se guardan en el teléfono y el efectivo queda por entregar.',
+              si: 'Usar precios guardados (fuera de la farmacia)', otro: 'Reintentar' },
+              () => { resuelto = true; campoForzado = true; revisarRed(); empezarCampo(); }, () => location.reload());
+            return true;
+          };
+          const reloj = campoPuedeArrancar() ? setTimeout(ofrecer, 8000) : 0;
+          llamar('quienSoy', [], r => { clearTimeout(reloj); if (resuelto) return; resuelto = true; mostrar('capaDialogo', false); empezar(guardado, r.usuario, r.cambiar_clave); },
+            { falla: e => {
+              clearTimeout(reloj);
+              if (resuelto) return;
+              if (e && e.sinRed && navigator.onLine === false && campoPuedeArrancar()) { resuelto = true; setTimeout(empezarCampo, 0); }
+              else if (!(e && e.sinRed && ofrecer())) mostrarEntrada();
+            } });
         })();
 
         // ===== Productos =====
         let productos = [], codigoEnEdicion = '';
         const CAMPOS_P = ['nombre', 'principio_activo', 'presentacion', 'categoria', 'unidades_por_caja',
-          'precio_unidad', 'precio_caja', 'stock_minimo', 'iva_exento', 'controlado', 'activo'];
+          'precio_unidad', 'precio_caja', 'stock_minimo', 'iva_exento', 'controlado', 'activo', 'venta_libre'];
 
         let PUEDE_REVISAR = false;   // quien aprueba gastos también revisa productos nuevos (lo dice resumenInicio)
         /** filtro: valor inicial del selector de categoría (p. ej. '*revisar'). */
@@ -2527,8 +2838,8 @@
             productos = lista;
             const categorias = lista.map(p => String(p.categoria || '')).filter((c, i, t) => c && t.indexOf(c) === i).sort();
             const hayRevisar = ES_ADMIN && lista.some(p => p.por_revisar);
-            opciones('p_categoria', (hayRevisar ? ['*revisar'] : []).concat(categorias, ['*controlados', '*inactivos']), c => c,
-              c => c === '*revisar' ? 'Solo por revisar' : c === '*controlados' ? 'Solo controlados' : c === '*inactivos' ? 'Solo inactivos' : c, 'Todas las categorías');
+            opciones('p_categoria', (hayRevisar ? ['*revisar'] : []).concat(categorias, ['*controlados', '*precios', '*inactivos']), c => c,
+              c => c === '*revisar' ? 'Solo por revisar' : c === '*controlados' ? 'Solo controlados' : c === '*precios' ? 'Solo en página de precios' : c === '*inactivos' ? 'Solo inactivos' : c, 'Todas las categorías');
             if (filtro && (filtro !== '*revisar' || hayRevisar)) el('p_categoria').value = filtro;
             pintarProductos();
           }, { aviso: 'avisoProductos', espera: 'Cargando productos…' });
@@ -2541,10 +2852,10 @@
           mostrar('tablaProductos', !revisando);
           if (revisando) { el('cuentaProductos').textContent = ''; return cargarRevision(); }
           const visibles = productos.filter(p => contiene(texto, p.codigo, p.nombre, p.principio_activo) &&
-            (!cat || (cat === '*revisar' ? p.por_revisar : cat === '*controlados' ? si(p.controlado) : cat === '*inactivos' ? !si(p.activo) : String(p.categoria) === cat)));
+            (!cat || (cat === '*revisar' ? p.por_revisar : cat === '*controlados' ? si(p.controlado) : cat === '*precios' ? si(p.venta_libre) : cat === '*inactivos' ? !si(p.activo) : String(p.categoria) === cat)));
           el('cuerpoProductos').innerHTML = visibles.map(p => tr([
             td(esc(p.codigo)), td(esc(p.nombre) + (p.categoria === 'Servicio' ? ' ' + chip('servicio', 'gris') : '') +
-              (si(p.controlado) ? ' ' + chip('controlado', 'ambar') : '') + (si(p.activo) ? '' : ' ' + chip('inactivo', 'gris')) +
+              (si(p.controlado) ? ' ' + chip('controlado', 'ambar') : '') + (si(p.venta_libre) ? ' ' + chip('en página de precios', 'verde') : '') + (si(p.activo) ? '' : ' ' + chip('inactivo', 'gris')) +
               (ES_ADMIN && p.por_revisar ? ' ' + chip('por revisar', 'ambar') : '')),
             td(esc(p.presentacion)), num(dinero(p.precio_unidad)), num(Number(p.precio_caja) ? dinero(p.precio_caja) : '—')
           ], ' class="' + (si(p.activo) ? '' : 'inactivo ') + (ES_ADMIN ? 'click" onclick="editar(\'' + esc(p.codigo) + '\')"' : '"'))).join('') ||
@@ -2587,8 +2898,8 @@
           const p = productos.filter(x => x.codigo === codigo)[0];
           codigoEnEdicion = p ? p.codigo : '';
           el('tituloFormulario').textContent = p ? 'Editar ' + p.codigo : 'Nuevo producto';
-          const o = Object.assign({ iva_exento: 'SI', controlado: 'NO', activo: 'SI', unidades_por_caja: 1 }, p);
-          ['iva_exento', 'controlado', 'activo'].forEach(c => { o[c] = si(o[c]) ? 'SI' : 'NO'; });
+          const o = Object.assign({ iva_exento: 'SI', controlado: 'NO', activo: 'SI', venta_libre: 'NO', unidades_por_caja: 1 }, p);
+          ['iva_exento', 'controlado', 'activo', 'venta_libre'].forEach(c => { o[c] = si(o[c]) ? 'SI' : 'NO'; });
           llenar('f_', CAMPOS_P, o);
           el('f_servicio').checked = o.categoria === 'Servicio';
           modoServicio();
@@ -3091,15 +3402,26 @@
           cargarVenta();
         }
         function cargarVenta(despues) {
+          if (campoForzado && campoCopia()) return usarCopiaCampo(despues);   // «fuera de la farmacia»: no se espera al servidor
           llamar('datosVenta', [], r => {
-            dv = r;
-            opciones('v_cliente', r.clientes, c => c.id, c => c.nombre + (c.saldo ? ' (debe ' + cs(c.saldo) + ')' : ''), '— Sin cliente —');
-            opciones('cr_cliente', r.clientes, c => c.id, c => c.nombre, '— Elige un cliente —');
-            pintarCaja();
-            pintarCarrito();
-            if (actual.venta === 'creditos') pintarListaClientes();
-            if (despues) despues();
-          }, { aviso: 'avisoVenta', espera: 'Cargando…' });
+            aplicarDatosVenta(r, despues);
+            guardarCopiaCampo(r);        // copia para vender sin internet
+            prepararCampoPantalla();
+            subirCampo();
+          }, { aviso: 'avisoVenta', espera: 'Cargando…', falla: e => {
+            if (!(e && e.sinRed)) return;
+            if (navigator.onLine === false) usarCopiaCampo(despues);
+            else ofrecerCopiaCampo(despues);   // señal «colgada»: error normal y un botón para vender con los precios guardados
+          } });
+        }
+        function aplicarDatosVenta(r, despues) {
+          dv = r;
+          opciones('v_cliente', r.clientes, c => c.id, c => c.nombre + (c.saldo ? ' (debe ' + cs(c.saldo) + ')' : ''), '— Sin cliente —');
+          opciones('cr_cliente', r.clientes, c => c.id, c => c.nombre, '— Elige un cliente —');
+          pintarCaja();
+          pintarCarrito();
+          if (actual.venta === 'creditos') pintarListaClientes();
+          if (despues) despues();
         }
         const TITULOS_VENTA = { vender: ['Vender', 'Cobrar y dar recibo'], historial: ['Ventas del día', 'Recibos y anulaciones'],
           creditos: ['Clientes y créditos', 'Quién nos debe, cuánto y desde cuándo'], caja: ['Caja', 'Ventanilla del día y Caja guardada'] };
@@ -3110,7 +3432,7 @@
           if (nombre === 'historial') cargarHistorial();
           if (nombre === 'vender') cargarRecetas();
           if (nombre === 'creditos') volverListaClientes();
-          if (nombre === 'caja') { cargarCajasTodas(); cargarCajaGuardada(); cargarIngresosExtra(); }
+          if (nombre === 'caja') { cargarCajasTodas(); cargarCajaGuardada(); cargarIngresosExtra(); cargarCampoAdmin(); }
           pintarCaja();
         };
 
@@ -3118,8 +3440,8 @@
         function pintarCaja() {
           if (!dv) return;
           const c = dv.caja, abierta = !!c;
-          mostrar('v_abrirCaja', !abierta && ['vender', 'caja'].indexOf(actual.venta) !== -1);
-          mostrar('v_zonaVenta', abierta);
+          mostrar('v_abrirCaja', !abierta && !dv.deCopia && ['vender', 'caja'].indexOf(actual.venta) !== -1);
+          mostrar('v_zonaVenta', abierta || !!dv.deCopia);   // sin internet (copia guardada) se vende aunque no haya caja: es venta de campo
           mostrar('cj_cerrar', abierta);
           if (!el('v_lab').classList.contains('oculto')) mostrarLab(true);
           // Ventanilla de un día anterior: la apertura automática de las 5 a. m. no abre otra hasta que se cierre esta.
@@ -3166,7 +3488,7 @@
         }
         // Caja guardada (solo Admin): lo recaudado al cerrar cada ventanilla, sus movimientos y su conteo por billetes.
         let cg = null;
-        const TIPO_MOV_CAJA = { CIERRE: 'Cierre', APERTURA: 'Apertura', GASTO: 'Gasto', COMPRA: 'Compra', RECARGA: 'Compra de saldo', CONTEO: 'Conteo' };
+        const TIPO_MOV_CAJA = { CIERRE: 'Cierre', APERTURA: 'Apertura', GASTO: 'Gasto', COMPRA: 'Compra', RECARGA: 'Compra de saldo', CONTEO: 'Conteo', CAMPO: 'Ventas de campo' };
         function cargarCajaGuardada() {
           if (!ES_ADMIN) return;
           llamar('estadoCajaGuardada', [], r => { cg = r; pintarCajaGuardada(); }, { aviso: 'avisoCajaGuardada', boton: 'btnCajaGuardada' });
@@ -3474,7 +3796,7 @@
                 (l.modo === 'CAJA' ? ' selected' : '') + '>Caja (' + p.unidades_por_caja + ')</option></select>' : 'Unidad'),
               num(boton('menos', '−', 'sec') + ' <input type="number" min="1" step="1" value="' + l.cantidad + '"' + cambia('cantidad') + ' style="width:60px"> ' + boton('mas', '+', 'sec')),
               num(dinero(precioLinea(l))),
-              num(ES_ADMIN ? '<input type="number" min="0" step="0.01" value="' + (l.descuento || 0) + '"' + cambia('descuento') + '>' : '—'),
+              num(dv && dv.da_descuento ? '<input type="number" min="0" step="0.01" value="' + (l.descuento || 0) + '"' + cambia('descuento') + '>' : '—'),
               num(dinero(totalLinea(l))), td(boton('quitar', 'Quitar', 'peligro'))
             ]);
           }).join('') || '<tr><td colspan="7" class="ayuda">Busca un producto arriba para agregarlo a la venta.</td></tr>';
@@ -3662,7 +3984,8 @@
           preguntar({ titulo: '¿Confirmas el cobro?', si: 'Sí, cobrar', html:
             '<div style="font-size:26px;font-weight:700;color:var(--g900);margin:4px 0 8px">' + cs(total) + '</div>' +
             fila('Pago', esc(f)) + (f !== 'Crédito' && nombre ? fila('Cliente', esc(nombre)) : '') + (tel ? fila('Teléfono', tel.slice(0, 4) + '-' + tel.slice(4)) : '') + det +
-            '<div class="ayuda" style="margin-top:8px">' + prods + '</div>' }, enviarVenta);
+            '<div class="ayuda" style="margin-top:8px">' + prods + '</div>' +
+            (campoSinRed() ? '<div class="ayuda" style="margin-top:6px"><b>Sin internet:</b> la venta se guarda en este teléfono y se sube sola al volver la señal.</div>' : '') }, enviarVenta);
         }
         function enviarVenta() {
           const v = {
@@ -3670,21 +3993,46 @@
             nombre_cliente: el('v_cliente').value ? '' : el('v_nombreCliente').value.trim(),
             telefono_cliente: el('v_cliente').value ? '' : el('v_telCliente').value.trim(),
             lineas: carrito.map(l => ({ codigo: l.codigo, modo: l.modo, cantidad: l.cantidad, descuento: l.descuento, indicacion: l.indicacion || '' })),
-            receta: leer('r_', CAMPOS_RECETA), nota: ES_ADMIN ? el('v_nota').value.trim() : ''
+            receta: leer('r_', CAMPOS_RECETA), nota: ES_ADMIN ? el('v_nota').value.trim() : '',
+            clave_envio: ''
           };
           if (recetaEnCarrito) v.id_receta = recetaEnCarrito.id;
+          // La misma venta (mismo carrito y pago) reintentada usa LA MISMA clave_envio: si la respuesta se perdió, el servidor no la registra dos veces.
+          const firma = JSON.stringify([v.forma_pago, v.id_cliente, v.pagado, v.pagado_usd, v.nombre_cliente, v.telefono_cliente, v.lineas, v.receta, v.nota, v.id_receta || 0]);
+          if (!claveReintento || claveReintento.firma !== firma) claveReintento = { firma: firma, clave: campoClave(), fallo: false };
+          v.clave_envio = claveReintento.clave;
+          if (campoSinRed()) {   // sin internet: se guarda en el teléfono (venta de campo)
+            const no = campoMotivoNo();
+            return no ? aviso('avisoVenta', no, true) : ventaDeCampo(v);
+          }
+          if (dv && dv.deCopia && !campoForzado) return aviso('avisoVenta', 'Volvió el internet. Toca «Abrir la app completa» (arriba) para seguir vendiendo con la ventanilla.', true);
           llamar('registrarVenta', [v], r => {
+            claveReintento = null;
             vaciarCarrito();
             mostrarRecibo(r);
             cargarRecetas();
             cargarVenta(() => aviso('avisoVenta', 'Venta ' + r.id + ' guardada.'));
-          }, { aviso: 'avisoVenta', espera: 'Guardando venta…', boton: 'btnCobrar' });
+          }, { aviso: 'avisoVenta', espera: 'Guardando venta…', boton: 'btnCobrar',
+            falla: e => {
+              if (!(e && e.sinRed && campoOk())) return;
+              // Sin respuesta pero CON señal: puede que el servidor sí la guardara. No pasa a campo: se reintenta con la misma clave_envio.
+              if (navigator.onLine === false) { if (!campoMotivoNo()) ventaDeCampo(v); return; }
+              aviso('avisoVenta', 'No se pudo guardar por la conexión. Toca Cobrar otra vez: no se duplica.', true);
+              if (campoMotivoNo()) return;   // con receta del expediente no hay venta de campo
+              // Señal «colgada»: la venta de campo lleva LA MISMA clave_envio; si el servidor sí la guardó, al subir no se duplica.
+              preguntar({ titulo: 'No hay conexión con el servidor',
+                texto: 'No hay conexión con el servidor. Si estás en la farmacia, reintenta. Si estás fuera atendiendo a un paciente, guárdala como venta de campo: el efectivo queda por entregar.',
+                si: 'Reintentar', otro: 'Estoy fuera de la farmacia: guardar como venta de campo' }, () => enviarVenta(), () => ventaDeCampo(v));
+            } });
         }
 
         // Recibo
         let reciboActual = null;   // venta que se ve en el recibo (null si es una colilla de pago)
         // Precio de una unidad antes del descuento (el total de la línea ya trae el descuento restado).
         function precioUnitario(l) { return l.unidades ? (l.total + (l.descuento || 0)) / l.unidades : 0; }
+        // Número del recibo: el de la venta; en una venta de campo, el número de campo (C-0012) y, ya subida, los dos.
+        const numRecibo = r => r.numero ? r.numero : r.pendiente ? r.campo : ('00000' + r.id).slice(-6) + (r.campo ? ' · campo ' + r.campo : '');
+        const etiquetaRecibo = r => r.pendiente ? 'Recibo de campo N°' : 'Recibo N°';
         function reciboWhatsApp() {
           const r = reciboActual;
           if (!r) return;
@@ -3696,7 +4044,7 @@
               '\n\n*Total abonado: C$ ' + dinero(r.total) + '*\nPago: ' + r.forma_pago +
               '\nDebía antes: C$ ' + dinero(r.deuda_antes) + '\n*Saldo pendiente: C$ ' + dinero(r.deuda_despues) + '*' +
               (r.cancelado ? '\n\n✅ *CRÉDITO CANCELADO.* No queda deuda pendiente.' : '')
-            : 'Comprobante ' + (r.numero ? 'de recarga N° ' + r.numero : 'de venta N° ' + r.id) + (r.estado === 'ANULADA' ? ' (ANULADA)' : '') + '\n' + r.fecha + '\n\n' +
+            : 'Comprobante ' + (r.numero ? 'de recarga N° ' + r.numero : r.pendiente ? 'de campo N° ' + r.campo : 'de venta N° ' + r.id + (r.campo ? ' (campo ' + r.campo + ')' : '')) + (r.estado === 'ANULADA' ? ' (ANULADA)' : '') + '\n' + r.fecha + '\n\n' +
               r.lineas.map(l => l.unidades + ' × ' + l.nombre + (l.unidades > 1 ? ' (C$ ' + dinero(precioUnitario(l)) + ' c/u)' : '') + ': C$ ' + dinero(l.total) + (l.indicacion ? '\n   _Indicación: ' + l.indicacion + '_' : '')).join('\n') +
               (r.descuento ? '\nDescuento: -C$ ' + dinero(r.descuento) : '') + '\n*Total: C$ ' + dinero(r.total) + '*\nPago: ' + r.forma_pago;
           abrirWhatsApp('*' + r.negocio.nombre + '*\n' + cuerpo + '\n\nComprobante interno, no es factura fiscal.\n¡Gracias por su ' + (ab ? 'pago' : 'compra') + '!', r.telefono);
@@ -3756,7 +4104,7 @@
                 fuente(26, 700); y += 34; texto(ab ? (r.cancelado ? 'RECIBO DE CANCELACIÓN' : 'RECIBO DE ABONO') : 'COMPROBANTE DE VENTA', W / 2, 'center', VERDE);
                 fuente(19); y += 26; texto('Comprobante interno · No es factura fiscal', W / 2, 'center', GRIS);
                 y += 18;
-                fila('Recibo N°', r.numero || ('00000' + r.id).slice(-6), 23, 700);
+                fila(etiquetaRecibo(r), numRecibo(r), 23, 700);
                 fila('Fecha', r.fecha, 22);
                 fila(ab ? 'Recibió' : 'Atendió', r.vendedor, 22);
                 if (r.cliente) fila('Cliente', r.cliente, 22);
@@ -3852,7 +4200,7 @@
           if (!r) return;
           const boton = el('btnReciboImg');
           boton.disabled = true;
-          const nombre = 'Recibo-' + (r.numero || ('00000' + r.id).slice(-6)) + '.png';
+          const nombre = 'Recibo-' + numRecibo(r).replace(/[^A-Za-z0-9-]+/g, '-') + '.png';
           reciboImagen(r).then(lienzo => new Promise(listo => lienzo.toBlob(b => listo({ lienzo: lienzo, blob: b }), 'image/png')))
             .then(x => {
               const dataUrl = x.lienzo.toDataURL('image/png');
@@ -3866,7 +4214,7 @@
               el('reciboImgAyuda').textContent = 'Si no se abrió el menú para compartir: mantén presionada la imagen y elige «Compartir» o «Guardar imagen», o toca «Descargar imagen» y envíala desde WhatsApp.';
               const archivo = typeof File === 'function' && x.blob ? new File([x.blob], nombre, { type: 'image/png' }) : null;
               if (archivo && navigator.canShare && navigator.canShare({ files: [archivo] })) {
-                return navigator.share({ files: [archivo], title: 'Recibo ' + (r.numero || ('00000' + r.id).slice(-6)) })
+                return navigator.share({ files: [archivo], title: 'Recibo ' + numRecibo(r) })
                   .then(() => { el('reciboImgAyuda').textContent = 'Imagen compartida.'; })
                   .catch(e => { if (e && e.name !== 'AbortError') console.warn('No se pudo compartir:', e); });
               }
@@ -3882,7 +4230,7 @@
           mostrar('reciboImg', false);
           mostrar('recibo', true);
           const n = r.negocio, f = (t, v) => tr([td(t), num(v)]), ab = r.tipo === 'ABONO';
-          mostrar('btnReciboExtra', ES_ADMIN && !ab && !r.numero && r.estado !== 'ANULADA');   // propina/delivery de esta venta (interno)
+          mostrar('btnReciboExtra', ES_ADMIN && !ab && !r.numero && !r.pendiente && r.estado !== 'ANULADA');   // propina/delivery de esta venta (interno)
           const total = (etiqueta, monto) => '<div class="rTotal"><span>' + etiqueta + ' C$</span><span>' + dinero(monto) + '</span></div>';
           // Lo que cambia entre abono y venta; encabezado, datos, sello y pie son comunes.
           const cuerpoAbono = () => '<hr><b>Abono aplicado a:</b>' +
@@ -3912,9 +4260,10 @@
               (n.telefono ? '<br>Tel. ' + esc(n.telefono) : '') + (n.ruc ? '<br>RUC ' + esc(n.ruc) : '') + '</div>' +
             '<div class="rTipo">' + (ab ? (r.cancelado ? 'RECIBO DE CANCELACIÓN' : 'RECIBO DE ABONO') + '<br><small>Comprobante interno · No es factura fiscal</small>'
               : 'COMPROBANTE INTERNO<br><small>No es factura fiscal</small>') + '</div>' +
-            '<table>' + f('Recibo N°', '<b>' + esc(r.numero || ('00000' + r.id).slice(-6)) + '</b>') + f('Fecha', esc(r.fecha)) + f(ab ? 'Recibió' : 'Atendió', esc(r.vendedor)) +
+            '<table>' + f(etiquetaRecibo(r), '<b>' + esc(numRecibo(r)) + '</b>') + f('Fecha', esc(r.fecha)) + f(ab ? 'Recibió' : 'Atendió', esc(r.vendedor)) +
               (ab || r.cliente ? f('Cliente', esc(r.cliente)) : '') + (ab && r.cedula ? f('Cédula', esc(r.cedula)) : '') + '</table>' +
             (sello ? '<div class="rAnulada">' + sello + '</div>' : '') +
+            (r.pendiente ? '<div class="centro"><small>Guardado en este teléfono: se sube al volver el internet.</small></div>' : '') +
             (ab ? cuerpoAbono() : cuerpoVenta()) +
             '<hr><div class="centro"><b>¡Gracias por su ' + (ab ? 'pago' : 'compra') + '!</b>' + (n.pie ? '<br>' + esc(n.pie) : '') +
               (ab ? '<br><br>_______________________<br><small>Firma de quien recibe</small>' : '') + '<br><small>Conserve este comprobante.</small></div>';
@@ -3948,7 +4297,7 @@
               const anulada = v.estado === 'ANULADA';
               if (!anulada) total += v.total;
               return tr([
-                td(v.id), td(esc(v.hora)), td(esc(v.vendedor)), td(esc(v.cliente)), td(esc(v.forma_pago)), num(dinero(v.total)),
+                td(v.id + (v.campo ? ' <small>(' + esc(v.campo) + ')</small>' : '')), td(esc(v.hora)), td(esc(v.vendedor)), td(esc(v.cliente)), td(esc(v.forma_pago)), num(dinero(v.total)),
                 td(chip(v.estado.toLowerCase(), anulada ? 'rojo' : v.estado === 'CREDITO' ? 'ambar' : 'verde')),
                 td('<button class="mini sec" onclick="verRecibo(' + v.id + ')">Recibo</button>' +
                   (ES_ADMIN && MODO === 'todo' && !anulada ? ' <button class="mini peligro" onclick="anular(' + v.id + ')">Anular</button>' : ''), 'num')
