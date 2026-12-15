@@ -997,6 +997,7 @@
           <div id="en_normal">
             <h2>¿Quién atiende hoy?</h2>
             <div class="ayuda">Elige tu nombre y escribe tu clave.</div>
+            <div class="ayuda oculto" id="en_ayudaIos" style="font-size:.85em">Para vender sin internet, usa siempre la app de la pantalla de inicio.</div>
             <div class="campoFlot conFlecha" id="en_campoNombre">
               <input id="en_nombre" placeholder=" " autocomplete="off" autocapitalize="words" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="en_lista"
                 onfocus="abrirNombres()" onclick="abrirNombres()" oninput="filtrarNombres()" onkeydown="teclaNombre(event)" onblur="setTimeout(cerrarNombres, 160)">
@@ -2252,7 +2253,7 @@
             lsGuardar(CAMPO_COLA, cola);
             pintarCampo();
             if (subidas) tostada(subidas === 1 ? 'Se subió 1 venta de campo.' : 'Se subieron ' + subidas + ' ventas de campo.');
-            if (actual.venta === 'caja' && ES_ADMIN) cargarCampoAdmin();
+            if (TOKEN && actual.venta === 'caja' && ES_ADMIN) cargarCampoAdmin();
             subirCampo();   // si quedaban más
           }, { directo: true, falla: e => {
             campoSubiendo = false;
@@ -2425,14 +2426,75 @@
           if (!usuario) return aviso('avisoEntrada', 'Escriba su usuario.', true);
           if (!clave) return aviso('avisoEntrada', 'Escriba su contraseña.', true);
           llamar('iniciarSesion', [usuario, clave], r => {
+            if (!r.cambiar_clave) guardarEntradaCampo(r.usuario, clave, false);
             el('ep_clave').value = '';
             empezar(r.token, r.usuario, r.cambiar_clave);
             if (r.entrada_marcada) tostada('Hola, ' + r.usuario.nombre + '. Su entrada quedó marcada.');
           }, { directo: true, aviso: 'avisoEntrada', espera: 'Entrando…', boton: 'btnEntrarPrivado' });
         }
 
+        // ===== Entrar sin internet (solo fuera de Google): la clave se verifica en el teléfono con un hash, nunca se guarda la clave =====
+        const CAMPO_ENTRADA = 'farmaciaEntradaCampo', CAMPO_INTENTOS = 'farmaciaIntentosCampo';
+        const campoHashOk = () => !!(window.crypto && crypto.subtle && crypto.getRandomValues && window.TextEncoder);
+        const bytesAHex = a => Array.from(new Uint8Array(a), b => ('0' + b.toString(16)).slice(-2)).join('');
+        const hexABytes = h => new Uint8Array((String(h).match(/../g) || []).map(x => parseInt(x, 16)));
+        function hashClaveCampo(clave, sal, iteraciones) {   // PBKDF2-SHA256
+          return crypto.subtle.importKey('raw', new TextEncoder().encode(clave), 'PBKDF2', false, ['deriveBits'])
+            .then(k => crypto.subtle.deriveBits({ name: 'PBKDF2', salt: sal, iterations: iteraciones, hash: 'SHA-256' }, k, 256)).then(bytesAHex);
+        }
+        /** Tras entrar con internet: guarda sal + hash de la clave (100 000 vueltas) de este usuario para poder entrar sin señal. */
+        function guardarEntradaCampo(usuario, clave, pin) {
+          if (!campoOk() || !usuario || !usuario.correo || !clave || !campoHashOk()) return;
+          const sal = crypto.getRandomValues(new Uint8Array(16));
+          hashClaveCampo(clave, sal, 100000).then(h => {
+            const e = lsLeer(CAMPO_ENTRADA, {});
+            e[usuario.correo] = { nombre: usuario.nombre, rol: usuario.rol, pin: !!pin, sal: bytesAHex(sal), hash: h, iteraciones: 100000 };
+            lsGuardar(CAMPO_ENTRADA, e);
+          }).catch(() => { /* sin crypto: no se guarda nada */ });
+        }
+        /** Usuarios que pueden entrar sin internet en este teléfono: entrada guardada + identidad de campo + copia de precios de ese mismo usuario. */
+        function candidatosCampo() {
+          const c = campoCopia();
+          if (!campoOk() || !c) return [];
+          const k = c.usuario.correo, e = lsLeer(CAMPO_ENTRADA, {})[k];
+          return e && e.hash && campoMiIdPara(k) ? [{ nombre: e.nombre, pin: !!e.pin, correo: k, local: true }] : [];
+        }
+        function entradaSinSenal() {
+          entrada.local = true;
+          entrada.elegido = null;
+          entrada.usuarios = candidatosCampo();
+          mostrar('en_normal', true); mostrar('en_olvido', false); mostrar('en_privado', false); mostrar('en_volverNormal', false);   // aunque el equipo sea «privado»
+          el('en_nombre').value = ''; el('en_clave').value = ''; etiquetaClave();
+          if (entrada.usuarios.length === 1) elegirNombre(0);
+          aviso('avisoEntrada', entrada.usuarios.length ? 'Sin internet. Escribe tu clave para vender con los precios guardados.'
+            : 'Sin internet. Este teléfono no tiene precios guardados: abre Vender una vez con internet antes de salir.', !entrada.usuarios.length);
+        }
+        /** Entrar sin internet: verifica la clave en el teléfono; si coincide abre el modo campo como ese usuario (sin sesión del servidor). */
+        function entrarLocal() {
+          const u = entrada.elegido, clave = el('en_clave').value;
+          const reg = lsLeer(CAMPO_ENTRADA, {})[u.correo], int = lsLeer(CAMPO_INTENTOS, { n: 0, hasta: 0 });
+          if (int.hasta > Date.now()) return aviso('avisoEntrada', 'Demasiados intentos. Espera un minuto y vuelve a intentar.', true);
+          if (!reg || !campoHashOk()) return aviso('avisoEntrada', 'Este teléfono no puede verificar la clave sin internet.', true);
+          hashClaveCampo(clave, hexABytes(reg.sal), reg.iteraciones || 100000).then(h => {
+            if (h !== reg.hash) {
+              const n = (int.n || 0) + 1;
+              lsGuardar(CAMPO_INTENTOS, n >= 5 ? { n: 0, hasta: Date.now() + 60000 } : { n: n, hasta: 0 });
+              el('en_clave').value = '';
+              return aviso('avisoEntrada', n >= 5 ? 'Clave incorrecta. Demasiados intentos: espera un minuto.' : 'Clave incorrecta', true);
+            }
+            lsGuardar(CAMPO_INTENTOS, { n: 0, hasta: 0 });
+            el('en_clave').value = ''; el('en_clave').type = 'password';
+            if (navigator.onLine !== false) campoForzado = true;   // el teléfono dice que hay señal pero el servidor no responde
+            revisarRed();
+            empezarCampo();
+          }).catch(() => aviso('avisoEntrada', 'No se pudo verificar la clave en este teléfono.', true));
+        }
+        window.addEventListener('online', () => { if (document.body.classList.contains('sinSesion') && entrada.local) mostrarEntrada(); });
+        window.addEventListener('offline', () => { if (document.body.classList.contains('sinSesion') && !entrada.local && campoOk()) mostrarEntrada(); });
+
         function mostrarEntrada(mensaje) {
           TOKEN = ''; USUARIO = null;
+          CAMPO_MODO = false; campoForzado = false; document.body.classList.remove('modoCampo');
           cerrarExpediente();
           guardar('');
           document.body.classList.add('sinSesion');
@@ -2449,11 +2511,14 @@
           cerrarNombres();
           entradaPrivada(esPrivado());
           if (mensaje) aviso('avisoEntrada', mensaje, true);
+          entrada.local = false;
+          mostrar('en_ayudaIos', campoOk() && navigator.onLine !== false && /iPhone|iPad|iPod/.test(navigator.userAgent) && navigator.standalone === false);
+          if (campoOk() && navigator.onLine === false) return entradaSinSenal();   // sin señal: nombres y clave del teléfono, sin avisos falsos
           llamar('pantallaEntrada', [], r => {
             entrada.usuarios = r.usuarios || [];
             if (!entrada.usuarios.length) aviso('avisoEntrada', 'No hay usuarios activos.', true);
             if (document.activeElement === el('en_nombre')) filtrarNombres();
-          }, { directo: true, aviso: 'avisoEntrada' });
+          }, { directo: true, aviso: 'avisoEntrada', falla: e => { if (campoOk() && e && e.sinRed) entradaSinSenal(); } });
         }
         // Lista de nombres que se abre al tocar «Tu nombre» y se filtra al escribir (flechas + Enter también sirven)
         const sinTildes = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
@@ -2532,7 +2597,10 @@
             else { el('en_nombre').focus(); return aviso('avisoEntrada', 'Elige tu nombre de la lista.', true); }
           }
           if (!el('en_clave').value) return aviso('avisoEntrada', 'Escribe tu clave.', true);
-          llamar('iniciarSesion', [entrada.elegido.nombre, el('en_clave').value], r => {
+          if (entrada.local) return entrarLocal();
+          const claveEscrita = el('en_clave').value, eraPin = !!entrada.elegido.pin;
+          llamar('iniciarSesion', [entrada.elegido.nombre, claveEscrita], r => {
+            if (!r.cambiar_clave) guardarEntradaCampo(r.usuario, claveEscrita, eraPin);
             el('en_clave').value = '';
             el('en_clave').type = 'password';
             todos('.campoFlot button.ojo').forEach(b => b.classList.remove('visible'));
@@ -2562,6 +2630,10 @@
           else if (vendedorDirecto) entrarVendedor();
           else ver(MODO === 'elegir' ? 'modo' : 'inicio');
           subirCampo();   // ventas de campo que quedaron sin subir en este teléfono
+          // La copia de precios no debe depender de abrir Vender (el Admin entra primero a elegir modo): se baja en segundo plano.
+          if (campoOk() && navigator.onLine !== false && (usuario.rol === 'Admin' || usuario.rol === 'Vendedor') && !(vendedorDirecto && !cambiarClave)) {
+            llamar('datosVenta', [], r => { guardarCopiaCampo(r); prepararCampoPantalla(); }, { falla: () => { /* sin molestar */ } });
+          }
         }
         /** El Vendedor entra directo a Vender (el servidor sigue recibiendo su modo «vender»). */
         function entrarVendedor() {
@@ -2677,6 +2749,8 @@
         }
         function salir() {
           el('menuCuenta').open = false;
+          // Modo campo sin sesión del servidor (o sin señal): se cierra aquí. La copia, la cola y la identidad del teléfono se conservan.
+          if (CAMPO_MODO && (!TOKEN || navigator.onLine === false || campoForzado)) { mostrarEntrada(); return tostada('Sesión cerrada.'); }
           const cerrar = terminar => llamar('cerrarSesion', [terminar], () => {
             mostrarEntrada();
             tostada(terminar ? 'Salida marcada. ¡Hasta luego!' : 'Sesión cerrada.');
