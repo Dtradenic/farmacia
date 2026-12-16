@@ -979,6 +979,7 @@
           <button data-tab="rep:indicadores">Indicadores</button>
           <button data-tab="rep:resumen">Resumen</button>
           <button data-tab="rep:productos">Ventas por producto</button>
+          <button data-tab="rep:descuentos">Descuentos</button>
           <button data-tab="rep:cajas">Cierres de caja</button>
           <button data-tab="rep:controlados">Libro de controlados</button>
           <button data-tab="rep:respaldos">Respaldos</button>
@@ -1759,7 +1760,7 @@
             </div>
           </div>
 
-          <div data-panel="rep:resumen productos cajas controlados">
+          <div data-panel="rep:resumen productos descuentos cajas controlados">
             <div class="filtros" id="r_rapidos">
               <button data-p="hoy" onclick="periodo('hoy')">Hoy</button>
               <button data-p="7" onclick="periodo('7')">Últimos 7 días</button>
@@ -4885,7 +4886,7 @@
         let tab = null;                 // respuesta de tablero()
         let tabClave = '';              // período de esa respuesta
         let controladosLista = null;    // productos controlados para el filtro
-        const TITULOS_REP = { resumen: 'Resumen del negocio', productos: 'Ventas por producto', cajas: 'Cierres de caja',
+        const TITULOS_REP = { resumen: 'Resumen del negocio', productos: 'Ventas por producto', descuentos: 'Descuentos dados', cajas: 'Cierres de caja',
           controlados: 'Libro de control de psicotrópicos y estupefacientes' };
         const pct = n => (Math.round(n * 10) / 10).toLocaleString('en-US') + ' %';
 
@@ -4945,11 +4946,11 @@
           }
           el('areaRep').innerHTML = '';
           const opc = { aviso: 'avisoRep', espera: 'Calculando…', boton: 'btnRep' };
-          if (tipo === 'resumen' || tipo === 'productos') {
+          if (tipo === 'resumen' || tipo === 'productos' || tipo === 'descuentos') {
             const clave = desde + '|' + hasta;
-            const usar = r => { tab = r; tabClave = clave; pintar(tipo === 'resumen' ? pintarResumen(r) : pintarPorProducto(r)); };
-            // Ventas por producto usa el mismo cálculo que el resumen: si ya está, no se vuelve a pedir.
-            if (tipo === 'productos' && tab && tabClave === clave) return usar(tab);
+            const usar = r => { tab = r; tabClave = clave; pintar(tipo === 'resumen' ? pintarResumen(r) : tipo === 'descuentos' ? pintarDescuentos(r) : pintarPorProducto(r)); };
+            // Ventas por producto y Descuentos usan el mismo cálculo que el resumen: si ya está, no se vuelve a pedir.
+            if (tipo !== 'resumen' && tab && tabClave === clave) return usar(tab);
             return llamar('tablero', [desde, hasta], usar, opc);
           }
           if (tipo === 'cajas') return llamar('cierresCaja', [desde, hasta], r => pintar(pintarCajas(r)), opc);
@@ -5348,7 +5349,7 @@
               rpK('Ventas del período', cs(v.total), comparado, 'fuerte', 'grafica') +
               rpK('Número de ventas', v.numero, v.anuladas ? v.anuladas + ' anulada(s), no se cuentan' : '', '', 'carrito') +
               rpK('Venta promedio', cs(v.promedio), '', '', 'billetera') +
-              rpK('Descuentos dados', cs(v.descuentos), '', '', 'etiqueta') +
+              rpK('Descuentos dados', cs(v.descuentos), r.descuentos && r.descuentos.numero ? '<a href="#" class="noImprimir" onclick="pestana(\'rep\', \'descuentos\'); return false">Ver en ' + r.descuentos.numero + (r.descuentos.numero === 1 ? ' venta' : ' ventas') + '</a>' : '', '', 'etiqueta') +
             '</div>' + rpVentasSerie(v) +
             '<div class="cuadro"><h3>Por vendedor</h3>' + gBarras(v.por_vendedor, { extra: x => '<small> · ' + x.ventas + (x.ventas === 1 ? ' venta' : ' ventas') + '</small>' }) + '</div>' +
             rpGanancia(r) +
@@ -5374,6 +5375,35 @@
               { t: 'Faltantes / sobrantes', v: cs(r.caja.faltantes) + ' / ' + cs(r.caja.sobrantes) }
             ]) + '<div class="ayuda">Detalle en «Cierres de caja».</div>' +
             gDatos([{ t: 'Último respaldo', v: r.ultimo_respaldo ? esc(r.ultimo_respaldo) : '<span class="rpNunca">nunca</span>' }]) + '</div>';
+        }
+        /** Descuentos dados (pedido de Juan, 15/12/2026): totales, por usuario, por día y cada venta. En ámbar: más de C$100 o más del 25 %. */
+        const DESC_ALTO_MONTO = 100, DESC_ALTO_PCT = 25;
+        function pintarDescuentos(r) {
+          const d = r.descuentos || { total: 0, numero: 0, por_usuario: [], por_dia: [], detalle: [] };
+          const altos = d.detalle.filter(x => x.descuento > DESC_ALTO_MONTO || x.porcentaje > DESC_ALTO_PCT).length;
+          const cabeza = '<div class="rpKs">' +
+            rpK('Total descontado', cs(d.total), r.ventas.total ? pct(d.total / (r.ventas.total + d.total) * 100) + ' de lo que se habría cobrado' : '', 'fuerte', 'etiqueta') +
+            rpK('Ventas con descuento', d.numero, r.ventas.numero ? 'de ' + r.ventas.numero + ' ventas' : '', '', 'carrito') +
+            rpK('Descuento promedio', cs(d.numero ? d.total / d.numero : 0), '', '', 'billetera') +
+            rpK('Descuentos altos', altos, 'Más de ' + cs(DESC_ALTO_MONTO) + ' o más del ' + DESC_ALTO_PCT + ' %', altos ? 'alerta' : '', 'aviso') +
+            '</div>';
+          if (!d.numero) return cabeza + '<div class="ayuda">No se dieron descuentos en este período.</div>';
+          const porDia = d.por_dia.map(x => ({ clave: x.clave, nombre: fechaCorta(x.clave), ventas: x.ventas, total: x.total }));
+          const filas = d.detalle.map(x => {
+            const alto = x.descuento > DESC_ALTO_MONTO || x.porcentaje > DESC_ALTO_PCT;
+            // Venta, fecha y quién en una sola celda: a 375 px caben las cifras sin mover la tabla de lado.
+            return tr([td('<b>' + esc(String(x.id)) + '</b><br><small>' + esc(fechaCorta(x.fecha).slice(0, 5)) + ' · ' + esc(String(x.usuario).split(' ')[0]) + '</small>'),
+              td(esc(x.cliente || '—') + (x.nota ? '<br><small>' + esc(x.nota) + '</small>' : '')),
+              num(dinero(x.descuento) + '<br><small>de ' + dinero(x.bruto) + '</small><br>' + (alto ? chip(pct(x.porcentaje), 'ambar') : '<small>' + pct(x.porcentaje) + '</small>'))]);
+          }).join('');
+          return cabeza +
+            '<div class="dosCol"><div class="cuadro"><h3>Por usuario</h3>' +
+              gBarras(d.por_usuario, { extra: x => '<small> · ' + x.ventas + (x.ventas === 1 ? ' venta' : ' ventas') + '</small>' }) +
+              '<div class="ayuda">Salen todos los que pueden dar descuento, aunque no hayan dado ninguno.</div></div>' +
+            '<div class="cuadro"><h3>Por día</h3>' + gColumnas(porDia, { alto: 140, etq: x => x.nombre, tip: x => x.nombre + '\n' + cs(x.total) + '\n' + x.ventas + (x.ventas === 1 ? ' venta' : ' ventas') }) + '</div></div>' +
+            '<h3>Cada venta (de mayor a menor)</h3>' +
+            tablaReporte(['Venta', 'Cliente', '#Descuento'], filas) +
+            '<div class="ayuda">Debajo del descuento va el precio que tenía la venta antes de rebajar y qué porcentaje se rebajó. En ámbar, los descuentos de más de ' + cs(DESC_ALTO_MONTO) + ' o más del ' + DESC_ALTO_PCT + ' %. Las ventas anuladas no se cuentan.</div>';
         }
         /** Meta verde de «margen» si los indicadores ya están cargados en pantalla; si no, null (no se pide al servidor). */
         const metaMargen = () => {
