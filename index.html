@@ -608,7 +608,7 @@
     .modoLimitado .soloTodo, .modoLimitado #menuCuenta .soloModoTodo { display: none !important; }
     .modoVender #lateral .grupo[data-ir="inicio"], .modoVender #lateral .grupo[data-ir="productos"], .modoVender #lateral .grupo[data-ir="conta"],
     .modoVender #lateral .grupo[data-ir="pacientes"], .modoVender #lateral .grupo[data-ir="nomina"], .modoVender #lateral .grupo[data-ir="reportes"],
-    .modoVender #lateral button[data-tab="inv:pedido"], .modoVender #lateral button[data-tab="inv:proveedor"], .modoVender #lateral button[data-tab="inv:compra"], .modoVender #lateral button[data-tab="inv:ajuste"],
+    .modoVender #lateral button[data-tab="inv:pedido"], .modoVender #lateral button[data-tab="inv:proveedor"], .modoVender #lateral button[data-tab="inv:compra"], .modoVender #lateral button[data-tab="inv:compras"], .modoVender #lateral button[data-tab="inv:ajuste"],
     .modoConsulta #lateral .grupo[data-ir="inicio"], .modoConsulta #lateral .grupo[data-ir="productos"], .modoConsulta #lateral .grupo[data-ir="inventario"],
     .modoConsulta #lateral .grupo[data-ir="conta"], .modoConsulta #lateral .grupo[data-ir="nomina"], .modoConsulta #lateral .grupo[data-ir="reportes"],
     .modoConsulta #lateral button[data-tab="venta:creditos"], .modoConsulta #lateral button[data-tab="venta:caja"] { display: none !important; }
@@ -947,6 +947,7 @@
           <button data-tab="inv:pedido" class="soloAdmin">Qué comprar</button>
           <button data-tab="inv:proveedor" class="soloAdmin">Pedido a proveedor</button>
           <button data-tab="inv:compra" class="soloAdmin">Registrar compra</button>
+          <button data-tab="inv:compras" class="soloAdmin">Compras registradas</button>
           <button data-tab="inv:ajuste" class="soloAdmin">Conteo y ajustes</button>
         </div>
       </div>
@@ -1251,6 +1252,16 @@
             <h3>Lotes vencidos con existencia</h3><div id="alVencidos"></div>
             <h3 id="tituloPorVencer">Vencen pronto</h3><div id="alPorVencer"></div>
             <h3>Productos en o bajo el mínimo</h3><div id="alMinimo"></div>
+          </div>
+
+          <div data-panel="inv:compras" class="oculto">
+            <div class="ayuda" style="margin-top:0">Facturas registradas en Registrar compra, con lo que costó cada producto. Busca por producto, proveedor o número de factura. Esto solo se consulta: no cambia nada.</div>
+            <div class="fila">
+              <input id="cr_buscar" class="crece" type="search" placeholder="Producto, proveedor o número de factura" oninput="pintarCompras()">
+            </div>
+            <div id="cr_detalle"></div>
+            <div id="cr_producto"></div>
+            <div id="cr_lista"></div>
           </div>
 
           <div data-panel="inv:compra" class="oculto">
@@ -3020,6 +3031,7 @@
           if (nombre === 'pedido') cargarPedido();
           if (nombre === 'proveedor') ppCargar();
           if (nombre === 'compra') prepararCompra();
+          if (nombre === 'compras') cargarCompras();
           if (nombre === 'ajuste') cambioTipoAjuste();
         };
 
@@ -3081,6 +3093,53 @@
                   '<div class="ayuda">Comprar = lo que se vendió en ' + r.dias + ' días (o el doble del mínimo, si es más) menos lo que hay sin vencer. Cantidades en unidades. ' +
                   'El costo usa el último precio de compra conocido' + (r.sin_costo ? '; ' + r.sin_costo + ' producto(s) no tienen costo y no se suman' : '') + '. Es una guía: ajusta según temporada y ofertas.</div>');
           }, { aviso: 'avisoInv', espera: 'Calculando qué comprar…' });
+        }
+        // Compras registradas (solo Admin): facturas y costo por unidad de cada producto
+        let comprasReg = null;   // respuesta de comprasRegistradas()
+        function cargarCompras() {
+          el('cr_detalle').innerHTML = '';
+          llamar('comprasRegistradas', [], r => { comprasReg = r.compras; pintarCompras(); },
+            { aviso: 'avisoInv', espera: 'Cargando compras…' });
+        }
+        const crFecha = f => /^\d{4}-\d{2}-\d{2}/.test(f) ? fechaCorta(f) : esc(f);
+        const crUnidades = l => l.unidades === '' ? '—' : l.unidades;
+        const CR_PLURAL = { unidad: 'unidades', caja: 'cajas', frasco: 'frascos', blister: 'blísteres' };
+        const crCompra = l => {
+          const u = (l.unidad_compra || '').toLowerCase();
+          return l.cantidad + ' ' + esc(l.cantidad === 1 ? u : (CR_PLURAL[u] || u)) + (l.unidad_compra === 'CAJA' && l.unidades ? ' (' + l.unidades + ' u.)' : '');
+        };
+        const crCosto = l => num(l.costo_unidad === '' ? '—' : '<b>' + dinero(l.costo_unidad) + '</b>');
+        function pintarCompras() {
+          if (!comprasReg) return;
+          const texto = buscado('cr_buscar');
+          const lista = comprasReg.filter(c => contiene(texto, c.proveedor, c.factura, c.lineas.map(l => l.codigo + ' ' + l.nombre).join(' ')));
+          el('cr_lista').innerHTML = '<h3>Facturas</h3>' + (lista.length ? tablaReporte(['Fecha', 'Proveedor', 'Factura', 'Pago', '#Productos', '#Total'],
+            lista.map(c => tr([td(crFecha(c.fecha)), td(esc(c.proveedor)), td(esc(c.factura || '—')), td(esc(c.forma_pago)),
+              num(c.lineas.length), num(dinero(c.total))], ' class="click" onclick="verCompra(\'' + esc(c.id) + '\')"')).join('')) +
+            '<div class="ayuda">' + lista.length + ' de ' + comprasReg.length + ' facturas. Toca una para ver cada producto y su costo.</div>'
+            : '<div class="vacio">Ninguna factura coincide con la búsqueda.</div>');
+          // Si lo buscado es un producto: todas las veces que se compró
+          const lineas = [];
+          if (texto.length >= 3) comprasReg.forEach(c => c.lineas.forEach(l => { if (contiene(texto, l.codigo, l.nombre)) lineas.push({ c: c, l: l }); }));
+          el('cr_producto').innerHTML = !lineas.length ? '' : '<h3>Veces que se compró</h3>' +
+            tablaReporte(['Fecha', 'Producto', '#Costo por unidad', '#Unidades', 'Compra', '#Total', 'Proveedor', 'Factura'],
+              lineas.map(x => tr([td(crFecha(x.c.fecha)), td(esc(x.l.nombre)), crCosto(x.l), num(crUnidades(x.l)), td(crCompra(x.l)),
+                num(dinero(x.l.total)), td(esc(x.c.proveedor)), td(esc(x.c.factura || '—'))],
+                ' class="click" onclick="verCompra(\'' + esc(x.c.id) + '\')"')).join(''));
+        }
+        function verCompra(id) {
+          const c = (comprasReg || []).filter(x => x.id === String(id))[0];
+          if (!c) return;
+          el('cr_detalle').innerHTML = '<div class="tarjeta"><div class="barra"><div class="titulos"><h2>Factura ' + esc(c.factura || '(sin número)') + '</h2>' +
+            '<small>' + esc(c.proveedor) + ' · ' + crFecha(c.fecha) + ' · ' + esc(c.forma_pago) + (c.usuario ? ' · registró ' + esc(c.usuario) : '') + '</small></div>' +
+            '<button class="sec mini" onclick="el(\'cr_detalle\').innerHTML = \'\'">Cerrar</button></div>' +
+            tablaReporte(['Producto', '#Costo por unidad', '#Unidades', 'Compra', '#Precio en factura', '#Descuento', '#Total', 'Lote', 'Vence'],
+              c.lineas.map(l => tr([td(esc(l.nombre)), crCosto(l), num(crUnidades(l)), td(crCompra(l)), num(dinero(l.costo_compra)),
+                num(l.descuento ? dinero(l.descuento) : '—'), num(dinero(l.total)), td(esc(l.lote)), td(crFecha(l.vencimiento))])).join('') +
+              tr(['<td colspan="6">Total de la factura</td>', num(dinero(c.total)), td(''), td('')], ' class="totalR"')) +
+            (c.nota ? '<div class="ayuda">Nota: ' + esc(c.nota) + '</div>' : '') +
+            '<div class="ayuda">«Precio en factura» es por caja o por unidad, según cómo se compró. «Costo por unidad» = total ÷ unidades (incluye descuentos).</div></div>';
+          el('cr_detalle').scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
         function pedidoWhatsApp() {
           if (!pedido || !pedido.filas.length) return aviso('avisoInv', 'No hay nada en la lista.', true);
