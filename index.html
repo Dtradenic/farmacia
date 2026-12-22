@@ -286,6 +286,7 @@
     .chip.ambar { background: var(--ambar-claro); color: var(--ambar); }
     .chip.verde { background: var(--verde-claro); color: var(--verde-osc); }
     .chip.gris { background: var(--g100); color: var(--g700); }
+    .cpFila { margin-top: 5px; } .cpFila .chip { font-weight: 500; } .cpFila .chip b { font-variant-numeric: tabular-nums; }
     .resultados button { display: block; width: 100%; text-align: left; margin-top: 6px; padding: 10px 14px; line-height: 1.4; font-weight: 500;
       background: #fff; color: var(--g900); border-color: var(--g200); border-radius: 10px; }
     .resultados button:hover { border-color: var(--verde); background: #fff; }
@@ -1163,6 +1164,7 @@
             <div class="noServicio"><label>Mostrar en la página de precios (venta libre)</label><select id="f_venta_libre"><option>NO</option><option>SI</option></select></div>
             <div><label>Activo</label><select id="f_activo"><option>SI</option><option>NO</option></select></div>
           </div>
+          <div id="costosForm" class="soloAdmin oculto"></div>
           <div class="fila">
             <button id="btnGuardar" onclick="guardarMiProducto()">Guardar</button>
             <button id="btnGuardarPedir" class="sec" onclick="guardarMiProducto(true)">Guardar y agregar a Qué comprar</button>
@@ -2916,6 +2918,34 @@
         const CAMPOS_P = ['nombre', 'principio_activo', 'presentacion', 'categoria', 'unidades_por_caja',
           'precio_unidad', 'precio_caja', 'stock_minimo', 'iva_exento', 'controlado', 'activo', 'venta_libre'];
 
+        // Costo por unidad de cada proveedor (solo Admin; el servidor también lo exige)
+        let costosProv = {};
+        function cargarCostosProv() {
+          if (!ES_ADMIN) return;
+          llamar('costosProveedores', [], r => { costosProv = r.costos; pintarProductos(); if (codigoEnEdicion) pintarCostosForm(codigoEnEdicion); },
+            { falla: () => aviso('avisoProductos', 'No se pudieron cargar los costos de los proveedores. Los productos sí están completos.', true) });
+        }
+        /** El más barato que sí es el mismo producto: no cuenta una lista con la marca por confirmar. */
+        const cpDuda = c => /marca/i.test(c.nota);
+        const cpBarato = lista => lista.length > 1 ? lista.filter(c => !cpDuda(c))[0] : null;
+        /** Una etiqueta por proveedor, del más barato al más caro. La lista se omite si coincide con la factura del mismo proveedor. */
+        function chipsCostos(codigo) {
+          const lista = ES_ADMIN && costosProv[codigo];
+          if (!lista) return '';
+          const ver = lista.filter(c => c.tipo !== 'lista' || !lista.some(f => f.tipo === 'factura' && f.proveedor === c.proveedor && Math.abs(f.costo / c.costo - 1) < 0.01));
+          return '<div class="cpFila soloAdmin">' + ver.map(c => chip(esc(c.proveedor) + (c.tipo === 'lista' ? (cpDuda(c) ? ' (lista, ¿marca?)' : ' (lista)') : '') + ' <b>' + dinero(c.costo) + '</b>',
+            c === cpBarato(ver) ? 'verde' : 'gris')).join('') + '</div>';
+        }
+        function pintarCostosForm(codigo) {
+          const lista = (ES_ADMIN && costosProv[codigo]) || [];
+          mostrar('costosForm', lista.length > 0);
+          el('costosForm').innerHTML = !lista.length ? '' : '<h3>Costo por unidad de cada proveedor</h3>' +
+            tablaReporte(['Proveedor', '#Costo por unidad', 'De dónde sale', 'Fecha', 'Nota'], lista.map(c => tr([
+              td(esc(c.proveedor) + (c === cpBarato(lista) ? ' ' + chip('más barato', 'verde') : '')), num('<b>' + dinero(c.costo) + '</b>'),
+              td(esc(c.fuente)), td(/^\d{4}-\d{2}-\d{2}/.test(c.fecha) ? fechaCorta(c.fecha) : '—'), td(esc(c.nota))])).join('')) +
+            '<div class="ayuda">En córdobas, ya con descuento. «Lista de precios» es lo que el proveedor ofrece, no una compra: confirma antes de pedir.</div>';
+        }
+
         let PUEDE_REVISAR = false;   // quien aprueba gastos también revisa productos nuevos (lo dice resumenInicio)
         /** filtro: valor inicial del selector de categoría (p. ej. '*revisar'). */
         function abrirProductos(filtro) {
@@ -2928,6 +2958,7 @@
               c => c === '*revisar' ? 'Solo por revisar' : c === '*controlados' ? 'Solo controlados' : c === '*precios' ? 'Solo en página de precios' : c === '*inactivos' ? 'Solo inactivos' : c, 'Todas las categorías');
             if (filtro && (filtro !== '*revisar' || hayRevisar)) el('p_categoria').value = filtro;
             pintarProductos();
+            cargarCostosProv();
           }, { aviso: 'avisoProductos', espera: 'Cargando productos…' });
         }
         function abrirRevisarProductos() { abrirProductos('*revisar'); }
@@ -2942,7 +2973,7 @@
           el('cuerpoProductos').innerHTML = visibles.map(p => tr([
             td(esc(p.codigo)), td(esc(p.nombre) + (p.categoria === 'Servicio' ? ' ' + chip('servicio', 'gris') : '') +
               (si(p.controlado) ? ' ' + chip('controlado', 'ambar') : '') + (si(p.venta_libre) ? ' ' + chip('en página de precios', 'verde') : '') + (si(p.activo) ? '' : ' ' + chip('inactivo', 'gris')) +
-              (ES_ADMIN && p.por_revisar ? ' ' + chip('por revisar', 'ambar') : '')),
+              (ES_ADMIN && p.por_revisar ? ' ' + chip('por revisar', 'ambar') : '') + chipsCostos(p.codigo)),
             td(esc(p.presentacion)), num(dinero(p.precio_unidad)), num(Number(p.precio_caja) ? dinero(p.precio_caja) : '—')
           ], ' class="' + (si(p.activo) ? '' : 'inactivo ') + (ES_ADMIN ? 'click" onclick="editar(\'' + esc(p.codigo) + '\')"' : '"'))).join('') ||
             '<tr><td colspan="5" class="vacio">Ningún producto coincide con la búsqueda.</td></tr>';
@@ -2989,6 +3020,7 @@
           llenar('f_', CAMPOS_P, o);
           el('f_servicio').checked = o.categoria === 'Servicio';
           modoServicio();
+          pintarCostosForm(codigoEnEdicion);
           aviso('avisoFormulario', '');
           ver('formulario');
         }
