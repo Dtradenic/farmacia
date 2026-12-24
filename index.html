@@ -359,6 +359,13 @@
     .ppTotal { flex: 1 1 100%; font-size: 15px; font-variant-numeric: tabular-nums; }
     .ppTotal b { font-size: 18px; color: var(--verde-osc); }
     .ppBarra button { flex: 1 1 120px; }
+    /* Pedir agotados (Qué comprar) */
+    .paNom { display: flex; align-items: flex-start; gap: 10px; margin: 0; cursor: pointer; color: inherit; }
+    .paNom input { width: 22px; height: 22px; padding: 0; flex: none; margin: 0; }
+    .paNom small { display: block; font-weight: 400; font-size: 12px; color: var(--g500); }
+    .paHallado { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 10px; font-size: 14px; border-bottom: 1px solid var(--g200); }
+    .paHallado span { min-width: 0; overflow-wrap: anywhere; }
+    .paHallado button { flex: none; }
     #pp_texto { width: 100%; min-height: 150px; font: 13px/1.4 inherit; font-family: inherit; padding: 9px 12px; border: 1px solid var(--g300); border-radius: 8px; resize: vertical; }
     .ppRes { margin-top: 12px; font-size: 14px; }
     .ppRes ul { margin: 4px 0 10px; padding-left: 20px; }
@@ -1201,11 +1208,27 @@
             <div class="fila">
               <div><label>Mirar las ventas de los últimos</label>
                 <select id="pd_dias" onchange="cargarPedido()"><option value="15">15 días</option><option value="30" selected>30 días</option><option value="60">60 días</option><option value="90">90 días</option></select></div>
-              <button class="sec" onclick="imprimirArea('areaPedido', 'avisoInv')">Imprimir</button>
-              <button class="sec" onclick="copiarTabla('areaPedido')">Copiar para Excel</button>
-              <button class="sec" onclick="pedidoWhatsApp()">Enviar por WhatsApp</button>
+              <button id="pa_abrir" onclick="paVer(!paAbierto)">Pedir agotados</button>
+              <button class="sec pdBoton" onclick="imprimirArea('areaPedido', 'avisoInv')">Imprimir</button>
+              <button class="sec pdBoton" onclick="copiarTabla('areaPedido')">Copiar para Excel</button>
+              <button class="sec pdBoton" onclick="pedidoWhatsApp()">Enviar por WhatsApp</button>
             </div>
             <div id="areaPedido"></div>
+            <div id="pa_panel" class="oculto">
+              <div class="ayuda">Productos sin existencia (lo vencido no cuenta). Salen marcados los que se han vendido o tienen stock mínimo; marca o quita los que quieras. Cantidades en unidades. Esto no cambia el inventario.</div>
+              <label for="pa_buscar">Agregar otro producto</label>
+              <input id="pa_buscar" type="search" placeholder="Escribe el nombre o el código" autocomplete="off" oninput="paBuscar()">
+              <div id="pa_hallados"></div>
+              <div class="ppLista" id="pa_lista"></div>
+              <div class="ayuda" id="pa_cuenta"></div>
+              <div class="ppBarra">
+                <div class="ppTotal"><span id="pa_resumen"></span> · Costo aprox. <b id="pa_total"></b> <small id="pa_sinCosto"></small></div>
+                <button class="sec" id="pa_vaciar" onclick="paVaciar()">Vaciar</button>
+                <button class="sec" id="pa_imprimir" onclick="paImprimir()">Imprimir</button>
+                <button id="pa_enviar" onclick="paWhatsApp()">Enviar por WhatsApp</button>
+              </div>
+              <div id="areaAgotados" class="soloImpreso"></div>
+            </div>
           </div>
 
           <div data-panel="inv:proveedor" class="oculto">
@@ -3060,7 +3083,7 @@
         }
         AL_ABRIR.inv = nombre => {
           aviso('avisoInv', '');
-          if (nombre === 'pedido') cargarPedido();
+          if (nombre === 'pedido') { paVer(false); cargarPedido(); }
           if (nombre === 'proveedor') ppCargar();
           if (nombre === 'compra') prepararCompra();
           if (nombre === 'compras') cargarCompras();
@@ -3115,6 +3138,8 @@
           el('areaPedido').innerHTML = '';
           llamar('sugerenciaCompra', [el('pd_dias').value], r => {
             pedido = r;
+            paLeer();
+            paPintar();
             el('areaPedido').innerHTML = LOGO_IMPRESO + '<div style="text-align:center"><b>Lista de compras sugerida</b><br>' +
               fechaCorta(r.hoy) + ' · según las ventas de los últimos ' + r.dias + ' días</div>' +
               (!r.filas.length ? '<div class="vacio">No hace falta comprar nada por ahora: hay existencia para otros ' + r.dias + ' días.</div>'
@@ -3125,6 +3150,121 @@
                   '<div class="ayuda">Comprar = lo que se vendió en ' + r.dias + ' días (o el doble del mínimo, si es más) menos lo que hay sin vencer. Cantidades en unidades. ' +
                   'El costo usa el último precio de compra conocido' + (r.sin_costo ? '; ' + r.sin_costo + ' producto(s) no tienen costo y no se suman' : '') + '. Es una guía: ajusta según temporada y ofertas.</div>');
           }, { aviso: 'avisoInv', espera: 'Calculando qué comprar…' });
+        }
+        // Pedir agotados: lo que está en cero más lo que se quiera agregar (no toca inventario ni contabilidad).
+        let paAbierto = false;
+        let paCambios = {};       // código → {c: cantidad, m: marcado, x: agregado a mano}. Solo lo que se cambió a mano.
+        const PA_CLAVE = 'farmaciaPedirAgotados';
+        const paProductos = () => pedido && pedido.productos || [];
+        const paEnLista = p => p.existencia <= 0 || !!(paCambios[p.codigo] && paCambios[p.codigo].x);
+        const paCant = p => { const g = paCambios[p.codigo]; return g && g.c > 0 ? g.c : p.sugerido || 1; };
+        const paMarcado = p => { const g = paCambios[p.codigo]; return g ? g.m : p.sugerido > 0; };
+        const paDe = codigo => paProductos().filter(p => p.codigo === String(codigo))[0];
+        function paGuardar() { try { localStorage.setItem(PA_CLAVE, JSON.stringify(paCambios)); } catch (e) { /* sin almacenamiento */ } }
+        /** Lee lo guardado en este aparato. Se olvida lo de productos que ya se repusieron, salvo los agregados a mano. */
+        function paLeer() {
+          let g = {};
+          try { g = JSON.parse(localStorage.getItem(PA_CLAVE) || '{}') || {}; } catch (e) { g = {}; }
+          paCambios = {};
+          paProductos().forEach(p => {
+            const x = g[p.codigo];
+            if (x && (p.existencia <= 0 || x.x)) paCambios[p.codigo] = { c: Math.min(99999, Math.max(1, Math.floor(Number(x.c)) || 1)), m: !!x.m, x: !!x.x };
+          });
+        }
+        function paVer(abierto) {
+          paAbierto = abierto;
+          mostrar('pa_panel', abierto);
+          mostrar('areaPedido', !abierto);
+          todos('.pdBoton').forEach(b => b.classList.toggle('oculto', abierto));
+          el('pa_buscar').value = '';
+          paBuscar();
+          paPintar();
+        }
+        /** Los agregados a mano van primero; luego los agotados con cantidad sugerida y al final los demás. */
+        function paLista() {
+          const orden = p => p.existencia > 0 ? 0 : p.sugerido > 0 ? 1 : 2;
+          return paProductos().filter(paEnLista).sort((a, b) => orden(a) - orden(b) || a.nombre.localeCompare(b.nombre));
+        }
+        const paMarcados = () => paLista().filter(paMarcado);
+        const paHay = p => p.existencia > 0 ? 'Hay ' + p.existencia : p.vencidas > 0 ? 'Solo hay vencido (' + p.vencidas + ')' : 'Agotado';
+        function paPintar() {
+          const agotados = paProductos().filter(p => p.existencia <= 0).length;
+          el('pa_abrir').textContent = paAbierto ? 'Ver lista sugerida' : 'Pedir agotados' + (pedido ? ' (' + agotados + ')' : '');
+          el('pa_abrir').className = paAbierto ? 'sec' : '';
+          if (!paAbierto) return;
+          const lista = paLista();
+          el('pa_lista').innerHTML = lista.map(p => {
+            const m = paMarcado(p), c = paCant(p), cod = esc(p.codigo);
+            return '<div class="ppFila' + (m ? ' on' : '') + '"><label class="ppNom paNom"><input type="checkbox"' + (m ? ' checked' : '') + ' onchange="paMarcar(\'' + cod + '\', this.checked)">' +
+              '<span>' + esc(p.nombre) + '<small>' + paHay(p) + ' · vendido ' + p.vendidas + (p.stock_minimo ? ' · mínimo ' + p.stock_minimo : '') + '</small></span></label>' +
+              '<div class="ppPre">' + (p.existencia > 0 ? '<button class="sec" title="Quitar de la lista" aria-label="Quitar de la lista" onclick="paQuitar(\'' + cod + '\')">✕</button>' : '') + '</div>' +
+              '<div class="ppCant"><button class="sec" onclick="paPoner(\'' + cod + '\', ' + (m ? c - 1 : 0) + ')" aria-label="Menos">–</button>' +
+              '<input type="number" min="0" step="1" inputmode="numeric" value="' + (m ? c : '') + '" placeholder="' + c + '" aria-label="Cantidad" onchange="paPoner(\'' + cod + '\', this.value)">' +
+              '<button class="sec" onclick="paPoner(\'' + cod + '\', ' + (m ? c + 1 : c) + ')" aria-label="Más">+</button></div>' +
+              '<div class="ppSub">' + (!m ? '' : p.costo_ref === '' ? 'sin costo' : 'C$ ' + dinero(r2(c * p.costo_ref))) + '</div></div>';
+          }).join('') || '<div class="vacio">' + (pedido ? 'No hay productos agotados. Puedes agregar otros arriba.' : '') + '</div>';
+          const marcados = lista.filter(paMarcado), sinCosto = marcados.filter(p => p.costo_ref === '').length;
+          el('pa_cuenta').textContent = agotados + (agotados === 1 ? ' producto agotado' : ' productos agotados') +
+            (lista.length > agotados ? ' y ' + (lista.length - agotados) + ' agregado(s) por ti.' : '.');
+          el('pa_resumen').textContent = marcados.length + (marcados.length === 1 ? ' producto' : ' productos');
+          el('pa_total').textContent = cs(paTotal(marcados));
+          el('pa_sinCosto').textContent = sinCosto ? '(' + sinCosto + ' sin costo conocido)' : '';
+          el('pa_enviar').disabled = el('pa_imprimir').disabled = !marcados.length;
+          el('pa_vaciar').disabled = !marcados.length && !Object.keys(paCambios).length;
+        }
+        const paTotal = l => r2(l.reduce((s, p) => s + (p.costo_ref === '' ? 0 : r2(paCant(p) * p.costo_ref)), 0));
+        function paCambiar(p, c, m, x) {
+          paCambios[p.codigo] = { c: c, m: m, x: x || !!(paCambios[p.codigo] && paCambios[p.codigo].x) };
+          paGuardar();
+          paPintar();
+        }
+        function paMarcar(codigo, m) { const p = paDe(codigo); if (p) paCambiar(p, paCant(p), m); }
+        /** Cantidad escrita o con los botones; 0 o vacío quita la marca. */
+        function paPoner(codigo, valor) {
+          const p = paDe(codigo), n = Math.min(99999, Math.max(0, Math.floor(Number(valor) || 0)));
+          if (p) paCambiar(p, n || paCant(p), n > 0);
+        }
+        function paQuitar(codigo) { delete paCambios[codigo]; paGuardar(); paPintar(); paBuscar(); }
+        /** Busca en todo el inventario activo lo que todavía no está en la lista. */
+        function paBuscar() {
+          const palabras = sinTildes(el('pa_buscar').value).split(/\s+/).filter(x => x);
+          if (!palabras.length) { el('pa_hallados').innerHTML = ''; return; }
+          const hallados = paProductos().filter(p => palabras.every(w => contiene(w, sinTildes(p.codigo + ' ' + p.nombre))));
+          el('pa_hallados').innerHTML = hallados.slice(0, 8).map(p => '<div class="paHallado"><span>' + esc(p.nombre) + ' · ' + paHay(p).toLowerCase() + '</span>' +
+            (paEnLista(p) && paMarcado(p) ? '<em>ya está en el pedido</em>' : '<button class="sec mini" onclick="paAgregar(\'' + esc(p.codigo) + '\')">Agregar</button>') + '</div>').join('') +
+            (hallados.length > 8 ? '<div class="ayuda">Hay ' + (hallados.length - 8) + ' más. Escribe más letras para encontrarlo.</div>' : '') || '<div class="ayuda">Ningún producto coincide.</div>';
+        }
+        function paAgregar(codigo) {
+          const p = paDe(codigo);
+          if (!p) return;
+          paCambiar(p, paCant(p), true, p.existencia > 0);
+          el('pa_buscar').value = '';
+          paBuscar();
+          tostada('Agregado: ' + p.nombre + '.');
+        }
+        function paVaciar() {
+          preguntar({ titulo: 'Vaciar el pedido', texto: 'Puedes quitar todo lo marcado, o borrar tus cambios y volver a la lista sugerida.', si: 'Quitar todo', peligro: true, otro: 'Volver a la sugerida' }, () => {
+            const nuevos = {};
+            paProductos().filter(p => p.existencia <= 0).forEach(p => { nuevos[p.codigo] = { c: paCant(p), m: false, x: false }; });
+            paCambios = nuevos;
+            paGuardar();
+            paPintar();
+          }, () => { paCambios = {}; paGuardar(); paPintar(); });
+        }
+        function paImprimir() {
+          const l = paMarcados();
+          if (!l.length) return;
+          el('areaAgotados').innerHTML = LOGO_IMPRESO + '<div style="text-align:center"><b>Pedido</b><br>' + fechaCorta(pedido.hoy) + '</div>' +
+            tablaReporte(['Producto', '#Hay', '#Pedir', '#Costo aprox.'], l.map(p => tr([td(esc(p.nombre)), num(p.existencia), num('<b>' + paCant(p) + '</b>'),
+              num(p.costo_ref === '' ? '—' : dinero(r2(paCant(p) * p.costo_ref)))])).join('') +
+              tr(['<td colspan="3">Costo aproximado</td>', num(dinero(paTotal(l)))], ' class="totalR"'));
+          imprimirArea('areaAgotados', 'avisoInv');
+        }
+        function paWhatsApp() {
+          const l = paMarcados();
+          if (!l.length) return;
+          abrirWhatsApp('Pedido de Farmacia Dr. Alduvin (' + fechaCorta(pedido.hoy) + ')\n' +
+            l.map(p => '• ' + paCant(p) + ' u. ' + p.nombre + (p.presentacion ? ' (' + p.presentacion + ')' : '')).join('\n'));
         }
         // Compras registradas (solo Admin): facturas y costo por unidad de cada producto
         let comprasReg = null;   // respuesta de comprasRegistradas()
