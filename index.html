@@ -1451,6 +1451,7 @@
                 <div class="total" id="v_vuelto"></div>
                 <div class="fila">
                   <button id="btnCobrar" class="grande" onclick="cobrar()">Cobrar</button>
+                  <button class="sec" id="btnCotizar" onclick="cotizar()" title="Imagen con los precios para WhatsApp. No registra ninguna venta">Cotizar</button>
                   <button class="sec" onclick="vaciarCarrito()">Vaciar</button>
                 </div>
               </div>
@@ -1836,7 +1837,7 @@
           <div class="fila noImprimir" style="justify-content:center">
             <button id="btnReciboImg" onclick="compartirReciboImagen()">Imagen para WhatsApp</button>
             <a id="btnReciboDescargar" class="boton sec oculto" download>Descargar imagen</a>
-            <button onclick="window.print()" class="sec">Imprimir</button>
+            <button onclick="window.print()" class="sec" id="btnReciboImprimir">Imprimir</button>
             <button class="sec" id="btnReciboWA" onclick="reciboWhatsApp()">Texto por WhatsApp</button>
             <button class="sec soloAdmin oculto" id="btnReciboExtra" onclick="ingresoExtraDeRecibo()" title="Solo para el control interno: no sale en el recibo">Propina / delivery</button>
             <button class="sec" onclick="mostrar('capaRecibo', false)">Cerrar</button>
@@ -4404,15 +4405,15 @@
                   y += 28; texto(t, W / 2, 'center', GRIS);
                 });
                 // Título y datos
-                const ab = r.tipo === 'ABONO';
+                const ab = r.tipo === 'ABONO', cot = r.tipo === 'COTIZACION';
                 y += 22;
                 if (pintar) { ctx.fillStyle = '#e8f3ef'; ctx.fillRect(M, y, ANCHO, 70); }
-                fuente(26, 700); y += 34; texto(ab ? (r.cancelado ? 'RECIBO DE CANCELACIÓN' : 'RECIBO DE ABONO') : 'COMPROBANTE DE VENTA', W / 2, 'center', VERDE);
-                fuente(19); y += 26; texto('Comprobante interno · No es factura fiscal', W / 2, 'center', GRIS);
+                fuente(26, 700); y += 34; texto(ab ? (r.cancelado ? 'RECIBO DE CANCELACIÓN' : 'RECIBO DE ABONO') : cot ? 'COTIZACIÓN' : 'COMPROBANTE DE VENTA', W / 2, 'center', VERDE);
+                fuente(19); y += 26; texto(cot ? 'No es comprobante de venta' : 'Comprobante interno · No es factura fiscal', W / 2, 'center', GRIS);
                 y += 18;
-                fila(etiquetaRecibo(r), numRecibo(r), 23, 700);
+                if (!cot) fila(etiquetaRecibo(r), numRecibo(r), 23, 700);
                 fila('Fecha', r.fecha, 22);
-                fila(ab ? 'Recibió' : 'Atendió', r.vendedor, 22);
+                if (!cot) fila(ab ? 'Recibió' : 'Atendió', r.vendedor, 22);
                 if (r.cliente) fila('Cliente', r.cliente, 22);
                 if (ab && r.cedula) fila('Cédula', r.cedula, 22);
                 // Piezas comunes: sello (CRÉDITO CANCELADO o ANULADA), barra del total y pie
@@ -4484,6 +4485,10 @@
                 if (r.descuento) { fila('Subtotal', 'C$ ' + dinero(r.subtotal), 22); fila('Descuento', '-C$ ' + dinero(r.descuento), 22); }
                 if (r.iva) fila('IVA incluido', 'C$ ' + dinero(r.iva), 22);
                 barraTotal('TOTAL', r.total);
+                if (cot) {
+                  fuente(21, 600); y += 38; texto('Precios sujetos a cambio y existencia.', W / 2, 'center', GRIS);
+                  return y + M;
+                }
                 fila('Forma de pago', r.forma_pago, 22);
                 if ((r.forma_pago === 'Efectivo' || r.forma_pago === 'Dólares') && !r.sin_vuelto) {
                   fila('Recibido', 'C$ ' + dinero(r.pagado), 22);
@@ -4501,12 +4506,30 @@
               return lienzo;
             });
         }
+        /** Cotización en imagen (pedido de Héctor, 25/12/2026): usa el carrito, no registra nada y el carrito queda igual. */
+        function cotizar() {
+          if (!carrito.length) return aviso('avisoVenta', 'Agrega productos para cotizar.', true);
+          aviso('avisoVenta', '');
+          const ahora = new Date(), cli = dv.clientes.filter(x => String(x.id) === el('v_cliente').value)[0];
+          const lineas = carrito.map(l => {
+            const p = prodVenta(l.codigo);
+            return { nombre: p.nombre, unidades: l.cantidad * (l.modo === 'CAJA' ? p.unidades_por_caja || 1 : 1), descuento: Number(l.descuento) || 0, total: totalLinea(l) };
+          });
+          reciboActual = { tipo: 'COTIZACION', negocio: dv.negocio, fecha: fechaCorta(fechaISO(ahora)), archivo: fechaISO(ahora) + '-' + ('0' + ahora.getHours()).slice(-2) + ('0' + ahora.getMinutes()).slice(-2),
+            cliente: cli ? cli.nombre : el('v_nombreCliente').value.trim(), lineas: lineas, subtotal: r2(carrito.reduce((s, l) => s + l.cantidad * precioLinea(l), 0)),
+            descuento: r2(lineas.reduce((s, l) => s + l.descuento, 0)), total: totalCarrito() };
+          ['btnReciboWA', 'btnReciboExtra', 'btnReciboImprimir', 'btnReciboDescargar', 'reciboImg', 'recibo'].forEach(id => mostrar(id, false));
+          mostrar('btnReciboImg', true);
+          mostrar('capaRecibo', true);
+          compartirReciboImagen();
+        }
         function compartirReciboImagen() {
           const r = reciboActual;
           if (!r) return;
+          const titulo = r.tipo === 'COTIZACION' ? 'Cotización' : 'Recibo ' + numRecibo(r);
           const boton = el('btnReciboImg');
           boton.disabled = true;
-          const nombre = 'Recibo-' + numRecibo(r).replace(/[^A-Za-z0-9-]+/g, '-') + '.png';
+          const nombre = r.tipo === 'COTIZACION' ? 'Cotizacion-' + r.archivo + '.png' : 'Recibo-' + numRecibo(r).replace(/[^A-Za-z0-9-]+/g, '-') + '.png';
           reciboImagen(r).then(lienzo => new Promise(listo => lienzo.toBlob(b => listo({ lienzo: lienzo, blob: b }), 'image/png')))
             .then(x => {
               const dataUrl = x.lienzo.toDataURL('image/png');
@@ -4520,7 +4543,7 @@
               el('reciboImgAyuda').textContent = 'Si no se abrió el menú para compartir: mantén presionada la imagen y elige «Compartir» o «Guardar imagen», o toca «Descargar imagen» y envíala desde WhatsApp.';
               const archivo = typeof File === 'function' && x.blob ? new File([x.blob], nombre, { type: 'image/png' }) : null;
               if (archivo && navigator.canShare && navigator.canShare({ files: [archivo] })) {
-                return navigator.share({ files: [archivo], title: 'Recibo ' + numRecibo(r) })
+                return navigator.share({ files: [archivo], title: titulo })
                   .then(() => { el('reciboImgAyuda').textContent = 'Imagen compartida.'; })
                   .catch(e => { if (e && e.name !== 'AbortError') console.warn('No se pudo compartir:', e); });
               }
@@ -4531,6 +4554,7 @@
         function mostrarRecibo(r) {
           reciboActual = r;
           mostrar('btnReciboWA', true);
+          mostrar('btnReciboImprimir', true);
           mostrar('btnReciboImg', true);
           mostrar('btnReciboDescargar', false);
           mostrar('reciboImg', false);
@@ -5072,6 +5096,7 @@
           reciboActual = null;
           mostrar('btnReciboExtra', false);
           mostrar('btnReciboWA', false);
+          mostrar('btnReciboImprimir', true);
           mostrar('btnReciboImg', false);
           mostrar('btnReciboDescargar', false);
           mostrar('reciboImg', false);
