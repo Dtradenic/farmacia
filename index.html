@@ -1029,7 +1029,7 @@
           <div id="en_privado" class="oculto">
             <span class="chipPrivado">🔒 Acceso privado</span>
             <h2>Administración</h2>
-            <div class="ayuda">Entra con tu usuario y tu contraseña.</div>
+            <div class="ayuda">Escribe ADMIN y tu contraseña.</div>
             <div class="campoFlot">
               <input id="ep_usuario" placeholder=" " autocomplete="username" autocapitalize="off" spellcheck="false" onkeydown="if (event.key === 'Enter') el('ep_clave').focus()">
               <label for="ep_usuario">Usuario</label><span class="barraFoco"></span>
@@ -1285,11 +1285,11 @@
           <div data-panel="inv:compras" class="oculto">
             <div class="ayuda" style="margin-top:0">Facturas registradas en Registrar compra, con lo que costó cada producto. Busca por producto, proveedor o número de factura. Esto solo se consulta: no cambia nada.</div>
             <div class="fila">
-              <input id="cr_buscar" class="crece" type="search" placeholder="Producto, proveedor o número de factura" oninput="pintarCompras()">
+              <input id="cpr_buscar" class="crece" type="search" placeholder="Producto, proveedor o número de factura" oninput="pintarCompras()">
             </div>
-            <div id="cr_detalle"></div>
-            <div id="cr_producto"></div>
-            <div id="cr_lista"></div>
+            <div id="cpr_detalle"></div>
+            <div id="cpr_producto"></div>
+            <div id="cpr_lista"></div>
           </div>
 
           <div data-panel="inv:compra" class="oculto">
@@ -2210,6 +2210,7 @@
           if (!campoOk() || !USUARIO) return;
           const copia = Object.assign({}, r, { caja: null });
           delete copia.deCopia; delete copia.copiaDe;
+          if (copia.clientes) copia.clientes = copia.clientes.map(c => Object.assign({}, c, { cedula: '', direccion: '' }));   // datos personales: no se guardan en el teléfono
           if (!lsGuardar(CAMPO_COPIA, { guardada: new Date().toISOString(), usuario: USUARIO, dv: copia }) && !campoAvisoEspacio) {
             campoAvisoEspacio = true;
             tostada('No hay espacio en este teléfono para guardar los precios y poder vender sin internet.', true);
@@ -2564,9 +2565,12 @@
         // Lista de nombres que se abre al tocar «Tu nombre» y se filtra al escribir (flechas + Enter también sirven)
         const sinTildes = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
         let marcaNombre = -1;
+        const ADMIN_ENTRADA = { nombre: 'ADMIN', pin: false };   // no está en la lista: solo sale al escribir ADMIN completo (con internet)
         function nombresQueCalzan() {
           const q = entrada.elegido && el('en_nombre').value === entrada.elegido.nombre ? '' : sinTildes(el('en_nombre').value);
-          return entrada.usuarios.map((u, i) => ({ u, i })).filter(x => !q || sinTildes(x.u.nombre).includes(q));
+          const lista = entrada.usuarios.map((u, i) => ({ u, i })).filter(x => !q || sinTildes(x.u.nombre).includes(q));
+          if (!entrada.local && q === 'admin') lista.unshift({ u: ADMIN_ENTRADA, i: -1 });
+          return lista;
         }
         function pintarNombres() {
           const lista = nombresQueCalzan(), caja = el('en_lista');
@@ -2611,7 +2615,7 @@
           el('en_clave').setAttribute('inputmode', u && u.pin ? 'numeric' : 'text');
         }
         function elegirNombre(i) {
-          const u = entrada.usuarios[i];
+          const u = i === -1 ? ADMIN_ENTRADA : entrada.usuarios[i];
           entrada.elegido = u;
           el('en_nombre').value = u.nombre;
           cerrarNombres();
@@ -2633,8 +2637,9 @@
         function entrar() {
           if (!entrada.elegido) {
             const escrito = sinTildes(el('en_nombre').value);
-            const i = entrada.usuarios.findIndex(u => sinTildes(u.nombre) === escrito);
-            if (escrito && i >= 0) { const c = el('en_clave').value; elegirNombre(i); el('en_clave').value = c; }
+            const admin = !entrada.local && escrito === 'admin';
+            const i = admin ? -1 : entrada.usuarios.findIndex(u => sinTildes(u.nombre) === escrito);
+            if (escrito && (admin || i >= 0)) { const c = el('en_clave').value; elegirNombre(i); el('en_clave').value = c; }
             else { el('en_nombre').focus(); return aviso('avisoEntrada', 'Elige tu nombre de la lista.', true); }
           }
           if (!el('en_clave').value) return aviso('avisoEntrada', 'Escribe tu clave.', true);
@@ -3273,7 +3278,7 @@
         // Compras registradas (solo Admin): facturas y costo por unidad de cada producto
         let comprasReg = null;   // respuesta de comprasRegistradas()
         function cargarCompras() {
-          el('cr_detalle').innerHTML = '';
+          el('cpr_detalle').innerHTML = '';
           llamar('comprasRegistradas', [], r => { comprasReg = r.compras; pintarCompras(); },
             { aviso: 'avisoInv', espera: 'Cargando compras…' });
         }
@@ -3287,9 +3292,9 @@
         const crCosto = l => num(l.costo_unidad === '' ? '—' : '<b>' + dinero(l.costo_unidad) + '</b>');
         function pintarCompras() {
           if (!comprasReg) return;
-          const texto = buscado('cr_buscar');
+          const texto = buscado('cpr_buscar');
           const lista = comprasReg.filter(c => contiene(texto, c.proveedor, c.factura, c.lineas.map(l => l.codigo + ' ' + l.nombre).join(' ')));
-          el('cr_lista').innerHTML = '<h3>Facturas</h3>' + (lista.length ? tablaReporte(['Fecha', 'Proveedor', 'Factura', 'Pago', '#Productos', '#Total'],
+          el('cpr_lista').innerHTML = '<h3>Facturas</h3>' + (lista.length ? tablaReporte(['Fecha', 'Proveedor', 'Factura', 'Pago', '#Productos', '#Total'],
             lista.map(c => tr([td(crFecha(c.fecha)), td(esc(c.proveedor)), td(esc(c.factura || '—')), td(esc(c.forma_pago)),
               num(c.lineas.length), num(dinero(c.total))], ' class="click" onclick="verCompra(\'' + esc(c.id) + '\')"')).join('')) +
             '<div class="ayuda">' + lista.length + ' de ' + comprasReg.length + ' facturas. Toca una para ver cada producto y su costo.</div>'
@@ -3297,7 +3302,7 @@
           // Si lo buscado es un producto: todas las veces que se compró
           const lineas = [];
           if (texto.length >= 3) comprasReg.forEach(c => c.lineas.forEach(l => { if (contiene(texto, l.codigo, l.nombre)) lineas.push({ c: c, l: l }); }));
-          el('cr_producto').innerHTML = !lineas.length ? '' : '<h3>Veces que se compró</h3>' +
+          el('cpr_producto').innerHTML = !lineas.length ? '' : '<h3>Veces que se compró</h3>' +
             tablaReporte(['Fecha', 'Producto', '#Costo por unidad', '#Unidades', 'Compra', '#Total', 'Proveedor', 'Factura'],
               lineas.map(x => tr([td(crFecha(x.c.fecha)), td(esc(x.l.nombre)), crCosto(x.l), num(crUnidades(x.l)), td(crCompra(x.l)),
                 num(dinero(x.l.total)), td(esc(x.c.proveedor)), td(esc(x.c.factura || '—'))],
@@ -3306,16 +3311,16 @@
         function verCompra(id) {
           const c = (comprasReg || []).filter(x => x.id === String(id))[0];
           if (!c) return;
-          el('cr_detalle').innerHTML = '<div class="tarjeta"><div class="barra"><div class="titulos"><h2>Factura ' + esc(c.factura || '(sin número)') + '</h2>' +
+          el('cpr_detalle').innerHTML = '<div class="tarjeta"><div class="barra"><div class="titulos"><h2>Factura ' + esc(c.factura || '(sin número)') + '</h2>' +
             '<small>' + esc(c.proveedor) + ' · ' + crFecha(c.fecha) + ' · ' + esc(c.forma_pago) + (c.usuario ? ' · registró ' + esc(c.usuario) : '') + '</small></div>' +
-            '<button class="sec mini" onclick="el(\'cr_detalle\').innerHTML = \'\'">Cerrar</button></div>' +
+            '<button class="sec mini" onclick="el(\'cpr_detalle\').innerHTML = \'\'">Cerrar</button></div>' +
             tablaReporte(['Producto', '#Costo por unidad', '#Unidades', 'Compra', '#Precio en factura', '#Descuento', '#Total', 'Lote', 'Vence'],
               c.lineas.map(l => tr([td(esc(l.nombre)), crCosto(l), num(crUnidades(l)), td(crCompra(l)), num(dinero(l.costo_compra)),
                 num(l.descuento ? dinero(l.descuento) : '—'), num(dinero(l.total)), td(esc(l.lote)), td(crFecha(l.vencimiento))])).join('') +
               tr(['<td colspan="6">Total de la factura</td>', num(dinero(c.total)), td(''), td('')], ' class="totalR"')) +
             (c.nota ? '<div class="ayuda">Nota: ' + esc(c.nota) + '</div>' : '') +
             '<div class="ayuda">«Precio en factura» es por caja o por unidad, según cómo se compró. «Costo por unidad» = total ÷ unidades (incluye descuentos).</div></div>';
-          el('cr_detalle').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          el('cpr_detalle').scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
         function pedidoWhatsApp() {
           if (!pedido || !pedido.filas.length) return aviso('avisoInv', 'No hay nada en la lista.', true);
@@ -4746,6 +4751,8 @@
         }
         function formCliente(id) {
           const c = dv.clientes.filter(x => String(x.id) === String(id))[0];
+          // La copia del teléfono no trae cédula ni dirección: guardar desde ella las borraría.
+          if (c && dv.deCopia) return aviso('avisoCreditos', 'Para editar un cliente hace falta internet: abre la app completa.', true);
           clienteEnEdicion = c ? c.id : '';
           el('cr_formTitulo').textContent = c ? 'Editar ' + c.nombre : 'Nuevo cliente';
           llenar('cl_', CAMPOS_CL, c || { limite_credito: 0, activo: 'SI' });
