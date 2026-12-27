@@ -385,6 +385,7 @@
       .fila.rpFechas > .rpAcc { flex: 1 1 100%; margin-left: 0; }
       .rpAcc button { flex: 1 1 0; min-width: 0; justify-content: center; padding: 0 8px; }
     }
+    @media (max-width: 599px) { .rpSem th, .rpSem td { padding-left: 6px; padding-right: 6px; } }
     .rpAvisos { list-style: none; margin: 16px 0 0; padding: 10px 14px; background: var(--ambar-claro); border: 1px solid #fde68a; border-radius: 12px; color: var(--ambar); font-size: 14px; }
     .rpAvisos li { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0; }
     .rpAvisos .ico { flex: none; width: 17px; height: 17px; margin-top: 2px; }
@@ -988,6 +989,8 @@
           <button data-tab="rep:indicadores">Indicadores</button>
           <button data-tab="rep:resumen">Resumen</button>
           <button data-tab="rep:productos">Ventas por producto</button>
+          <button data-tab="rep:semanas">Semanas</button>
+          <button data-tab="rep:consultas">Consultas</button>
           <button data-tab="rep:descuentos">Descuentos</button>
           <button data-tab="rep:cajas">Cierres de caja</button>
           <button data-tab="rep:controlados">Libro de controlados</button>
@@ -1797,7 +1800,7 @@
             </div>
           </div>
 
-          <div data-panel="rep:resumen productos descuentos cajas controlados">
+          <div data-panel="rep:resumen productos semanas consultas descuentos cajas controlados">
             <div class="filtros" id="r_rapidos">
               <button data-p="hoy" onclick="periodo('hoy')">Hoy</button>
               <button data-p="7" onclick="periodo('7')">Últimos 7 días</button>
@@ -1806,8 +1809,8 @@
               <button data-p="anio" onclick="periodo('anio')">Este año</button>
             </div>
             <div class="fila rpFechas">
-              <div><label>Desde</label><input id="r_desde" type="date"></div>
-              <div><label>Hasta</label><input id="r_hasta" type="date"></div>
+              <div id="r_desdeCaja"><label>Desde</label><input id="r_desde" type="date"></div>
+              <div id="r_hastaCaja"><label>Hasta</label><input id="r_hasta" type="date"></div>
               <div id="r_prodCaja" class="oculto" style="min-width:220px"><label>Producto</label><select id="r_producto"></select></div>
               <button id="btnRep" onclick="cargarReporte()">Ver</button>
               <div class="rpAcc">
@@ -5142,7 +5145,7 @@
         let tab = null;                 // respuesta de tablero()
         let tabClave = '';              // período de esa respuesta
         let controladosLista = null;    // productos controlados para el filtro
-        const TITULOS_REP = { resumen: 'Resumen del negocio', productos: 'Ventas por producto', descuentos: 'Descuentos dados', cajas: 'Cierres de caja',
+        const TITULOS_REP = { resumen: 'Resumen del negocio', productos: 'Ventas por producto', semanas: 'Ventas por semana', consultas: 'Consultas médicas por semana', descuentos: 'Descuentos dados', cajas: 'Cierres de caja',
           controlados: 'Libro de control de psicotrópicos y estupefacientes' };
         const pct = n => (Math.round(n * 10) / 10).toLocaleString('en-US') + ' %';
 
@@ -5156,6 +5159,8 @@
         AL_ABRIR.rep = nombre => {
           aviso('avisoRep', '');
           mostrar('r_prodCaja', nombre === 'controlados');
+          // «Semanas» y «Consultas» muestran siempre todas las semanas: no llevan fechas.
+          ['r_rapidos', 'r_desdeCaja', 'r_hastaCaja', 'btnRep'].forEach(id => mostrar(id, nombre !== 'semanas' && nombre !== 'consultas'));
           if (nombre === 'respaldos') return cargarRespaldos();
           if (nombre === 'indicadores') return cargarIndicadores(indPeriodo);
           cargarReporte();
@@ -5191,6 +5196,13 @@
         /** silencioso: actualización automática (sin borrar lo que se ve ni mostrar «Calculando…»). */
         function cargarReporte(silencioso) {
           const tipo = actual.rep, desde = el('r_desde').value, hasta = el('r_hasta').value;
+          if (tipo === 'semanas' || tipo === 'consultas') {
+            el('areaRep').innerHTML = '';
+            return llamar('ventasPorSemana', [], r => {
+              if (actual.rep !== tipo) return;   // se cambió de pestaña mientras calculaba
+              el('areaRep').innerHTML = LOGO_IMPRESO + '<div style="text-align:center"><b>' + TITULOS_REP[tipo] + '</b><br>De lunes a domingo, hasta el ' + fechaCorta(r.hoy) + '</div>' + (tipo === 'semanas' ? pintarSemanas(r) : pintarConsultas(r));
+            }, { aviso: 'avisoRep', espera: 'Calculando…' });
+          }
           if (!desde || !hasta) return aviso('avisoRep', 'Elige las dos fechas.', true);
           const pintar = html => {
             el('areaRep').innerHTML = LOGO_IMPRESO + '<div style="text-align:center"><b>' +
@@ -5462,7 +5474,7 @@
           if (Date.now() - t.desde < 400) gTipUbicar(t.marca, t); else gTipOcultar();
         }, { passive: true, capture: true });
 
-        /** Columnas: lista con `total`. o = {etq(x), tip(x), alto (160), vacio}. etq y tip devuelven texto plano. En el eje: primera, última y la mayor. */
+        /** Columnas: lista con `total`. o = {etq(x), tip(x), alto (160), vacio, valor(n) si no son córdobas}. etq y tip devuelven texto plano. En el eje: primera, última y la mayor. */
         function gColumnas(lista, o) {
           o = o || {};
           if (!lista || !lista.length) return gVacio(o.vacio || 'Nada en este período.');
@@ -5479,7 +5491,7 @@
             const c = n === 1 ? 'cen' : i === 0 ? 'ini' : i === ult ? 'fin' : i === im && !choca ? 'cen' : '';
             return '<span>' + (c ? '<em class="' + c + (i === im ? ' mayor' : '') + '">' + esc(t) + '</em>' : '') + '</span>';
           });
-          const aria = 'Gráfico de columnas: ' + n + ' datos' + (im >= 0 ? '; el mayor es ' + textos[im] + ' con ' + cs(max) : '');
+          const aria = 'Gráfico de columnas: ' + n + ' datos' + (im >= 0 ? '; el mayor es ' + textos[im] + ' con ' + (o.valor || cs)(max) : '');
           return '<div class="gCol' + (n > 31 ? ' denso' : '') + '" style="--alto:' + (o.alto || 160) + 'px" role="img" aria-label="' + esc(aria) + '">' +
             gEjeY('gColY', tope) + '<div class="gColZona">' + cols + '</div>' +
             '<div class="gColX">' + ejes.join('') + '</div></div>';
@@ -5631,6 +5643,53 @@
               { t: 'Faltantes / sobrantes', v: cs(r.caja.faltantes) + ' / ' + cs(r.caja.sobrantes) }
             ]) + '<div class="ayuda">Detalle en «Cierres de caja».</div>' +
             gDatos([{ t: 'Último respaldo', v: r.ultimo_respaldo ? esc(r.ultimo_respaldo) : '<span class="rpNunca">nunca</span>' }]) + '</div>';
+        }
+        /** Ventas por semana (pedido de Juan, 26/12/2026): total, número de ventas y venta promedio, con la diferencia contra la semana anterior. */
+        function pintarSemanas(r) {
+          const s = r.semanas;
+          if (!s.length) return gVacio('Todavía no hay ventas.');
+          const ult = s[s.length - 1], a = ult.antes, ant = s[s.length - 2], dm = f => fechaCorta(f).slice(0, 5);
+          const corto = n => dinero(n).replace(/\.00$/, '');   // sin «.00», para que la tabla quepa en el celular
+          const contra = (campo, texto) => a && a.numero ? gCambio(gVar(ult[campo], a[campo]), texto) : '';
+          const dif = (x, campo, f) => {
+            if (!x.antes || campo === 'promedio' && (!x.antes.numero || !x.numero)) return '<br><small>—</small>';
+            const d = Math.round((x[campo] - x.antes[campo]) * 100) / 100;
+            return '<br><small style="color:var(--' + (d > 0 ? 'verde-osc' : d < 0 ? 'rojo' : 'g500') + ')">' + (d > 0 ? '+' : d < 0 ? '−' : '') + f(Math.abs(d)) + '</small>';
+          };
+          const filas = s.slice().reverse().map(x => tr([
+            td('<b>' + dm(x.desde) + ' al ' + dm(x.hasta) + '</b><br>' + (x.en_curso ? chip('En curso', 'ambar') + ' ' : '') + '<small>' + x.dias + (x.dias === 1 ? ' día' : ' días') + ' con venta</small>'),
+            num(corto(x.total) + dif(x, 'total', corto)), num(x.numero + dif(x, 'numero', String)), num(dinero(x.promedio) + dif(x, 'promedio', dinero))])).join('');
+          return '<h3>Esta semana (' + dm(ult.desde) + ' al ' + dm(ult.hasta) + ')</h3><div class="rpKs">' +
+              rpK('Vendido hasta hoy', cs(ult.total), contra('total', 'vs. la semana pasada al mismo día (' + cs(a ? a.total : 0) + ')'), 'fuerte', 'grafica') +
+              rpK('Número de ventas', ult.numero, contra('numero', 'antes ' + (a ? a.numero : 0)), '', 'carrito') +
+              rpK('Venta promedio', cs(ult.promedio), contra('promedio', 'antes ' + cs(a ? a.promedio : 0)), '', 'billetera') +
+              rpK('Semana pasada completa', cs(ant ? ant.total : 0), ant ? ant.numero + ' ventas' : '', '', 'calendarioReloj') +
+            '</div><div class="cuadro"><h3>Vendido por semana' + (s.length > 12 ? ' (últimas 12)' : '') + '</h3>' +
+              gColumnas(s.slice(-12), { alto: 160, etq: x => dm(x.desde), tip: x => dm(x.desde) + ' al ' + dm(x.hasta) + (x.en_curso ? ' (en curso)' : '') + '\n' + cs(x.total) + '\n' + x.numero + ' ventas' }) + '</div>' +
+            '<h3>Todas las semanas</h3>' + tablaReporte(['Semana', '#Vendido', '#Ventas', '#Promedio'], filas, 'rpSem') +
+            '<div class="ayuda">Montos en córdobas. Debajo de cada cifra va la diferencia con la semana anterior. La semana en curso se compara con la anterior hasta el mismo día, no con la semana completa. Promedio = vendido ÷ número de ventas. Se cuentan ventas, no personas. Las ventas anuladas no se cuentan.</div>';
+        }
+        /** Consultas médicas por semana (pedido de Juan, 26/12/2026): solo cuántas, con la diferencia contra la semana anterior. */
+        function pintarConsultas(r) {
+          const s = r.semanas;
+          if (!s.length) return gVacio('Todavía no hay consultas.');
+          const dm = f => fechaCorta(f).slice(0, 5), cuantas = n => n + (n === 1 ? ' consulta' : ' consultas');
+          const ult = s[s.length - 1], ant = s[s.length - 2];
+          const dif = x => {
+            if (!x.antes) return '<small>—</small>';
+            const d = x.consultas - x.antes.consultas;
+            return '<span style="color:var(--' + (d > 0 ? 'verde-osc' : d < 0 ? 'rojo' : 'g500') + ')">' + (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d) + '</span>';
+          };
+          const filas = s.slice().reverse().map(x => tr([
+            td('<b>' + dm(x.desde) + ' al ' + dm(x.hasta) + '</b>' + (x.en_curso ? '<br>' + chip('En curso', 'ambar') : '')), num(x.consultas), num(dif(x))])).join('');
+          return '<div class="rpKs">' +
+              rpK('Consultas esta semana', ult.consultas, ult.antes ? 'La semana pasada, al mismo día: ' + ult.antes.consultas : '', 'fuerte', 'calendarioReloj') +
+              rpK('Semana pasada completa', ant ? ant.consultas : 0, '', '', 'calendarioReloj') +
+            '</div><div class="cuadro"><h3>Consultas por semana' + (s.length > 12 ? ' (últimas 12)' : '') + '</h3>' +
+              gColumnas(s.slice(-12).map(x => Object.assign({}, x, { total: x.consultas })), { alto: 160, valor: cuantas, etq: x => dm(x.desde),
+                tip: x => dm(x.desde) + ' al ' + dm(x.hasta) + (x.en_curso ? ' (en curso)' : '') + '\n' + cuantas(x.consultas) }) + '</div>' +
+            '<h3>Todas las semanas</h3>' + tablaReporte(['Semana', '#Consultas', '#Diferencia'], filas, 'rpSem') +
+            '<div class="ayuda">Diferencia con la semana anterior; la semana en curso se compara con la anterior hasta el mismo día. Son las consultas cobradas en la farmacia: si una venta lleva 2, cuentan 2. No entran las que no se cobraron ni las de ventas anuladas.</div>';
         }
         /** Descuentos dados (pedido de Juan, 15/12/2026): totales, por usuario, por día y cada venta. En ámbar: más de C$100 o más del 25 %. */
         const DESC_ALTO_MONTO = 100, DESC_ALTO_PCT = 25;
