@@ -5576,6 +5576,7 @@
           const parte = n => conBarras ? n / v.netas * 100 : null;
           return '<div class="cuadro"><h3>Ganancia aproximada</h3><div class="rpCuenta' + (conBarras ? ' conBarras' : '') + '">' +
             rpFila('', 'Ventas sin IVA', cs(v.netas)) +
+            (r.consultas_aparte ? rpFila('−', 'Consultas de Héctor', cs(r.consultas_aparte), '', parte(r.consultas_aparte)) : '') +
             rpFila('−', 'Costo de lo vendido', cs(r.costo), '', parte(r.costo)) +
             rpFila('=', 'Utilidad bruta', cs(r.utilidad_bruta) + chip('Margen ' + pct(r.margen), 'verde'), 'sub') +
             rpFila('−', 'Mermas y vencidos', cs(r.mermas), '', parte(r.mermas)) +
@@ -5584,7 +5585,7 @@
             rpFila('−', 'Gastos de operación', cs(r.gastos.total), '', parte(r.gastos.total)) +
             rpFila(dif < 0 ? '−' : dif > 0 ? '+' : '±', 'Diferencias de caja', cs(Math.abs(dif)), '', dif < 0 ? parte(-dif) : null) +
             rpFila('=', r.resultado >= 0 ? 'Queda (antes de nómina)' : 'Pérdida (antes de nómina)', cs(r.resultado), 'final ' + (r.resultado >= 0 ? 'bien' : 'mal')) +
-            '</div><div class="ayuda">Queda = utilidad bruta − mermas ± diferencias de conteo − gastos ± diferencias de caja. Las correcciones del conteo inicial van a Capital y no salen aquí. No incluye la nómina ni sus provisiones. El resultado oficial está en Contabilidad → Estado de resultados.</div></div>';
+            '</div><div class="ayuda">' + (r.consultas_aparte ? 'Las consultas médicas se cobran aquí, pero se le deben a Héctor: no son ganancia de la farmacia. ' : '') + 'Queda = utilidad bruta − mermas ± diferencias de conteo − gastos ± diferencias de caja. Las correcciones del conteo inicial van a Capital y no salen aquí. No incluye la nómina ni sus provisiones. El resultado oficial está en Contabilidad → Estado de resultados.</div></div>';
         }
         /** Ventas por día (o por mes) con sus datos, y la dona de formas de pago. */
         function rpVentasSerie(v) {
@@ -5669,10 +5670,19 @@
             '<h3>Todas las semanas</h3>' + tablaReporte(['Semana', '#Vendido', '#Ventas', '#Promedio'], filas, 'rpSem') +
             '<div class="ayuda">Montos en córdobas. Debajo de cada cifra va la diferencia con la semana anterior. La semana en curso se compara con la anterior hasta el mismo día, no con la semana completa. Promedio = vendido ÷ número de ventas. Se cuentan ventas, no personas. Las ventas anuladas no se cuentan.</div>';
         }
+        /** Lo que se le debe a Héctor por consultas (cuenta 2113). Sale desde la fecha en que van aparte. */
+        function pintarConsultasPorPagar(q) {
+          if (!q || !(q.activa || q.cantidad || q.pagado)) return '';
+          return '<h3>Consultas por pagar a Héctor</h3><div class="rpKs">' +
+              rpK(q.saldo < 0 ? 'Pagado de más' : 'Se le debe', cs(Math.abs(q.saldo)), q.por_cobrar ? 'De eso, ' + cs(q.por_cobrar) + ' todavía lo deben los clientes' : '', q.saldo < 0 ? 'alerta' : 'fuerte', 'billetera') +
+              rpK('Total de consultas', cs(q.monto), q.cantidad + (q.cantidad === 1 ? ' consulta' : ' consultas') + ' desde el ' + fechaCorta(q.desde), '', 'calendarioReloj') +
+              rpK('Ya pagado', cs(q.pagado), '', '', 'carrito') +
+            '</div><div class="ayuda">Al pagarle, regístralo en Gastos con la cuenta 2113 «Consultas médicas por pagar a Héctor». No baja la ganancia de la farmacia.</div>';
+        }
         /** Consultas médicas por semana (pedido de Juan, 26/12/2026): solo cuántas, con la diferencia contra la semana anterior. */
         function pintarConsultas(r) {
           const s = r.semanas;
-          if (!s.length) return gVacio('Todavía no hay consultas.');
+          if (!s.length) return pintarConsultasPorPagar(r.por_pagar) + gVacio('Todavía no hay consultas.');
           const dm = f => fechaCorta(f).slice(0, 5), cuantas = n => n + (n === 1 ? ' consulta' : ' consultas');
           const ult = s[s.length - 1], ant = s[s.length - 2];
           const dif = x => {
@@ -5682,7 +5692,7 @@
           };
           const filas = s.slice().reverse().map(x => tr([
             td('<b>' + dm(x.desde) + ' al ' + dm(x.hasta) + '</b>' + (x.en_curso ? '<br>' + chip('En curso', 'ambar') : '')), num(x.consultas), num(dif(x))])).join('');
-          return '<div class="rpKs">' +
+          return pintarConsultasPorPagar(r.por_pagar) + '<div class="rpKs">' +
               rpK('Consultas esta semana', ult.consultas, ult.antes ? 'La semana pasada, al mismo día: ' + ult.antes.consultas : '', 'fuerte', 'calendarioReloj') +
               rpK('Semana pasada completa', ant ? ant.consultas : 0, '', '', 'calendarioReloj') +
             '</div><div class="cuadro"><h3>Consultas por semana' + (s.length > 12 ? ' (últimas 12)' : '') + '</h3>' +
